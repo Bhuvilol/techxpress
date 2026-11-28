@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { BOOK, HINTS, LABELS, UI } from '../content/station.js';
-import { readMotionOff, setMotionOff } from '../lib/station.js';
+import { BOOK, LABELS, UI } from '../content/station.js';
 import { goToPortal, PORTAL_URL } from './portal.js';
 
 const ITEMS = ['about', 'timetable', 'prizes', 'faq', 'pnr', 'countdown'];
@@ -9,7 +8,6 @@ const ITEMS = ['about', 'timetable', 'prizes', 'faq', 'pnr', 'countdown'];
 // portal and the motion switch.
 export default function Menu({ onOpen }) {
   const [open, setOpen] = useState(false);
-  const [motionOff, setMotion] = useState(readMotionOff);
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
   const listId = useId();
@@ -48,12 +46,6 @@ export default function Menu({ onOpen }) {
     e.preventDefault();
     setOpen(false);
     onOpen(name, null, buttonRef.current);
-  };
-
-  const toggleMotion = () => {
-    const next = !motionOff;
-    setMotion(next);
-    setMotionOff(next);
   };
 
   return (
@@ -97,10 +89,10 @@ export default function Menu({ onOpen }) {
             </a>
           </li>
           <li>
-            <button type="button" role="switch" className="guide-item guide-item--motion" aria-checked={!motionOff} onClick={toggleMotion}>
-              <span className="guide-item-en">{motionOff ? HINTS.motionOff : HINTS.motionOn}</span>
-              <span className={`guide-switch${motionOff ? '' : ' is-on'}`} aria-hidden="true" />
-            </button>
+            <a href="/TechXpress_PPT_Template.pdf" download className="guide-item guide-item--book">
+              <span className="guide-item-en">Download PPT template</span>
+              <svg className="guide-item-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </a>
           </li>
         </ul>
       </div>
