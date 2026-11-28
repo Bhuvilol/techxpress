@@ -17,6 +17,16 @@ import { leaderboardService } from './leaderboard.service.js';
 // Every action sets team.adminOverride = true so the audit trail / UI
 // can flag teams that were touched outside the normal flow.
 
+// Shared "hand the team back to the rules engine" step: clear the admin
+// override, set status to FORMING, then let recomputeTeamStatus decide
+// immediately (FORMING vs QUALIFIED) based on current membership — never
+// guessed. Used by reinstate() (a never-finalized disqualified team) and
+// revertFinalize() (a finalized team reopened by an admin).
+const reopenToRulesEngine = async (tx, teamId, extraData = {}) => {
+  await tx.team.update({ where: { id: teamId }, data: { status: 'FORMING', adminOverride: false, ...extraData } });
+  await rulesService.recomputeTeamStatus(tx, teamId);
+};
+
 export const teamAdminService = {
   async forceAddMember({ teamId, userId }) {
     return prisma.$transaction(async (tx) => {
@@ -188,8 +198,7 @@ export const teamAdminService = {
       if (current.finalizedAt) {
         await tx.team.update({ where: { id: teamId }, data: { status: 'FINALIZED' } });
       } else {
-        await tx.team.update({ where: { id: teamId }, data: { status: 'FORMING', adminOverride: false } });
-        await rulesService.recomputeTeamStatus(tx, teamId);
+        await reopenToRulesEngine(tx, teamId);
       }
       return tx.team.findUnique({ where: { id: teamId }, include: teamService.detailInclude });
     });
@@ -235,6 +244,41 @@ export const teamAdminService = {
       // Return unmet so the controller can audit-log it.
       return { team: updated, unmetAtOverride: unmet };
     });
+  },
+
+  /**
+   * Undo a finalization. The team drops back into the normal rules-engine
+   * flow: status is cleared to FORMING, finalizedAt and adminOverride are
+   * reset, then recomputeTeamStatus immediately re-evaluates it against the
+   * CURRENT membership/rules, so it lands on FORMING or QUALIFIED correctly
+   * rather than guessing. Open invites/requests that finalize cancelled are
+   * NOT reopened (same as disqualify/reinstate never reopening them).
+   *
+   * Only teams currently FINALIZED can be reverted this way — a
+   * DISQUALIFIED team uses `reinstate` instead, which has its own
+   * finalized-vs-not branch.
+   *
+   * Refused once the team has been scored (an Evaluation row exists): a
+   * team that re-finalizes after a roster change must not carry forward
+   * scores recorded against its old roster. Disqualify/reinstate (which
+   * keep status at FINALIZED throughout) remain the right tool once
+   * judging has started.
+   */
+  async revertFinalize({ teamId }) {
+    const team = await prisma.$transaction(async (tx) => {
+      const current = await tx.team.findUnique({ where: { id: teamId }, select: { id: true, status: true } });
+      if (!current) throw NotFound('Team not found');
+      if (current.status !== 'FINALIZED') throw Conflict('Only finalized teams can be reverted');
+
+      const scored = await tx.evaluation.findFirst({ where: { teamId }, select: { id: true } });
+      if (scored) throw Conflict('Team has already been scored; use disqualify/reinstate instead of reverting');
+
+      await reopenToRulesEngine(tx, teamId, { finalizedAt: null });
+
+      return tx.team.findUnique({ where: { id: teamId }, include: teamService.detailInclude });
+    });
+    await leaderboardService.rerank();
+    return { team };
   },
 
   async setStatus({ teamId, status }) {

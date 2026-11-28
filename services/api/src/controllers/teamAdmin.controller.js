@@ -94,6 +94,17 @@ export const forceFinalize = async (req, res) => {
   res.json({ team, unmetAtOverride });
 };
 
+export const revertFinalize = async (req, res) => {
+  const { team } = await teamAdminService.revertFinalize({ teamId: req.params.id });
+  auditService.record({
+    actorId: req.user.id, action: 'TEAM_FORCE_MODIFIED',
+    entityType: 'Team', entityId: team.id,
+    details: { op: 'revertFinalize', status: team.status },
+  });
+  emitLeaderboardChanged();
+  res.json({ team });
+};
+
 export const setStatus = async (req, res) => {
   const team = await teamAdminService.setStatus({
     teamId: req.params.id,
