@@ -273,12 +273,18 @@ export const teamAdminService = {
       const scored = await tx.evaluation.findFirst({ where: { teamId }, select: { id: true } });
       if (scored) throw Conflict('Team has already been scored; use disqualify/reinstate instead of reverting');
 
+      // Only finalized teams may have a jury. No Evaluation exists (guarded
+      // above), so dropping the assignments loses no marks; an admin
+      // reassigns once the team re-finalizes.
+      const { count: juryAssignmentsRemoved } = await tx.juryAssignment.deleteMany({ where: { teamId } });
+
       await reopenToRulesEngine(tx, teamId, { finalizedAt: null });
 
-      return tx.team.findUnique({ where: { id: teamId }, include: teamService.detailInclude });
+      const updated = await tx.team.findUnique({ where: { id: teamId }, include: teamService.detailInclude });
+      return { updated, juryAssignmentsRemoved };
     });
     await leaderboardService.rerank();
-    return { team };
+    return { team: team.updated, juryAssignmentsRemoved: team.juryAssignmentsRemoved };
   },
 
   async setStatus({ teamId, status }) {

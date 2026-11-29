@@ -24,6 +24,7 @@ const setup = ({
   rules = {},
   memberProfiles = [],
   evaluations = [],
+  juryAssignments = 0,
 } = {}) => {
   const state = { id: TEAM, status, finalizedAt, adminOverride, memberCount, femaleCount, domainExpertCount, domain: { name: domainName } };
   prisma.team = {
@@ -36,6 +37,7 @@ const setup = ({
     })),
   };
   prisma.teamMember = { findMany: mock.fn(async () => memberProfiles.map((p) => ({ user: p }))) };
+  prisma.juryAssignment = { deleteMany: mock.fn(async () => ({ count: juryAssignments })) };
   prisma.evaluation = { findFirst: mock.fn(async () => evaluations[0] ?? null) };
   prisma.$executeRawUnsafe = mock.fn(async () => 1);
   return state;
@@ -96,4 +98,18 @@ test('a team that has already been scored cannot be reverted', async () => {
     (err) => err.status === 409,
   );
   assert.equal(prisma.team.update.mock.callCount(), 0, 'no write when scores already exist');
+});
+
+test('reverting removes the team\'s (unscored) jury assignments', async () => {
+  setup({ memberCount: 3, rules: { minTeamSize: 2 }, juryAssignments: 2 });
+  const { juryAssignmentsRemoved } = await teamAdminService.revertFinalize({ teamId: TEAM });
+  assert.equal(prisma.juryAssignment.deleteMany.mock.callCount(), 1);
+  assert.deepEqual(prisma.juryAssignment.deleteMany.mock.calls[0].arguments[0], { where: { teamId: TEAM } });
+  assert.equal(juryAssignmentsRemoved, 2);
+});
+
+test('a scored team keeps its jury assignments', async () => {
+  setup({ evaluations: [{ id: 'ceval00000000000000000a' }], juryAssignments: 1 });
+  await assert.rejects(teamAdminService.revertFinalize({ teamId: TEAM }), (err) => err.status === 409);
+  assert.equal(prisma.juryAssignment.deleteMany.mock.callCount(), 0);
 });
