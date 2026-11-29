@@ -50,6 +50,7 @@ const setup = ({ status = 'FORMING', leaderId = LEADER, ps = { id: PS, domainId:
     update: mock.fn(async ({ data }) => ({ id: TEAM, ...data })),
   };
   prisma.problemStatement = { findUnique: mock.fn(async () => ps) };
+  prisma.teamMember = { findMany: mock.fn(async () => []) }; // read by recomputeTeamStatus
   prisma.$queryRaw = mock.fn(async () => []);
   prisma.$executeRaw = mock.fn(async () => 1);
 };
