@@ -246,6 +246,16 @@ const ManageModal = ({ team, onClose, onDone }) => {
     action('Team force-finalized.', () => api.post(`/api/admin/teams/${team.id}/force-finalize`));
   };
 
+  const revertFinalize = async () => {
+    const ok = await confirm({
+      title: `Revert finalization for ${team.name}?`,
+      message: 'Unlocks the roster. The team re-enters the normal rules engine and lands on Forming or Qualified based on its current members — whichever its membership actually meets right now. Cancelled invites/requests stay cancelled. Any jury assignments for this team will be removed. If teams are locked, this team can\'t re-finalize on its own; an admin must force-finalize it.',
+      tone: 'crit', confirmLabel: 'Revert',
+    });
+    if (!ok) return;
+    action('Finalization reverted.', () => api.post(`/api/admin/teams/${team.id}/revert-finalize`));
+  };
+
   const disqualify = async () => {
     const ok = await confirm({
       title: `Disqualify ${team.name}?`,
@@ -402,6 +412,11 @@ const ManageModal = ({ team, onClose, onDone }) => {
                   disabled={team.status === 'FINALIZED' || team.status === 'DISQUALIFIED'}>
             <ShieldCheck size={12}/> Force finalize
           </button>
+          {team.status === 'FINALIZED' && (
+            <button className="danger-button inline-flex items-center gap-2" onClick={revertFinalize}>
+              <Unlock size={12}/> Revert finalize
+            </button>
+          )}
           {team.status === 'DISQUALIFIED' ? (
             <button className="glow-button inline-flex items-center gap-2" onClick={reinstate}>
               <RotateCcw size={12}/> Reinstate

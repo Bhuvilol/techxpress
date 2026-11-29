@@ -46,6 +46,11 @@ router.post('/:id/force-finalize',
   ah(admin.forceFinalize),
 );
 
+router.post('/:id/revert-finalize',
+  validate({ params: teamIdParamSchema }),
+  ah(admin.revertFinalize),
+);
+
 router.post('/:id/set-status',
   validate({ params: teamIdParamSchema, body: setStatusSchema }),
   ah(admin.setStatus),
