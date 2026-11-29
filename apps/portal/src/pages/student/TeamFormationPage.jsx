@@ -437,6 +437,7 @@ const MyTeamView = ({ team, evaluation, onMutate }) => {
   const toast = useToast();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [psOpen, setPsOpen] = useState(false);
+  const [psWarnFlash, setPsWarnFlash] = useState(false); // leader clicked Finalize without a PS
 
   const isLeader = team.leader.id === user.id;
   const isFinalized = team.status === 'FINALIZED';
@@ -510,7 +511,11 @@ const MyTeamView = ({ team, evaluation, onMutate }) => {
     }
   };
 
-  const finalize       = () => action('Team finalized.', () => api.post(`/api/teams/${team.id}/finalize`));
+  const finalize       = () => {
+    // No PS yet: don't call the API, point the leader at the warning instead.
+    if (!team.problemStatement) { setPsWarnFlash(true); return; }
+    return action('Team finalized.', () => api.post(`/api/teams/${team.id}/finalize`));
+  };
   const cancelInvite   = (id) => action('Invite cancelled.', () => api.post(`/api/invites/${id}/cancel`), id);
   const approveRequest = (id) => action('Request approved — member added.', () => api.post(`/api/join-requests/${id}/approve`), id);
   const denyRequest    = (id) => action('Request denied.',   () => api.post(`/api/join-requests/${id}/deny`), id);
@@ -710,11 +715,21 @@ const MyTeamView = ({ team, evaluation, onMutate }) => {
 
         {!isFinalized && team.status !== 'DISQUALIFIED' && team.publicId && <TeamInviteLink team={team} />}
 
+        {isLeader && !isFinalized && !teamDisbandPending && !team.problemStatement && (
+          <div role="alert"
+               className={`mb-3 flex flex-wrap items-center gap-2 rounded-[4px] border px-3 py-2 font-mono text-[12px] font-bold ${
+                 psWarnFlash ? 'border-status-crit/70 bg-status-crit/15 text-status-crit' : 'border-txp-yellow/50 bg-txp-yellow/10 text-txp-yellow'}`}>
+            <AlertTriangle size={14} className="shrink-0" />
+            <span>No problem statement chosen. Your team can't be finalized until you choose one.</span>
+            <button type="button" className="underline underline-offset-2" onClick={() => { setPsWarnFlash(false); setPsOpen(true); }}>
+              Choose now
+            </button>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
           {isLeader && !isFinalized && !teamDisbandPending && (
             <button className="glow-button inline-flex items-center gap-2" onClick={finalize}
-                    disabled={team.status !== 'QUALIFIED' || !team.problemStatement}
-                    title={!team.problemStatement ? 'Choose a problem statement before finalizing' : undefined}>
+                    disabled={team.status !== 'QUALIFIED'}>
               <ShieldCheck size={14} /> Finalize team
             </button>
           )}
