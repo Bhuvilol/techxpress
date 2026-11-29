@@ -239,7 +239,7 @@ const ManageModal = ({ team, onClose, onDone }) => {
   const forceFinalize = async () => {
     const ok = await confirm({
       title: `Force-finalize ${team.name}?`,
-      message: 'Bypasses qualification rules. Sets adminOverride and freezes the roster.',
+      message: 'Bypasses qualification rules (a problem statement is still required). Sets adminOverride and freezes the roster.',
       confirmLabel: 'Finalize',
     });
     if (!ok) return;
@@ -409,7 +409,8 @@ const ManageModal = ({ team, onClose, onDone }) => {
             <RefreshCw size={12}/> Recount counters
           </button>
           <button className="glow-button inline-flex items-center gap-2" onClick={forceFinalize}
-                  disabled={team.status === 'FINALIZED' || team.status === 'DISQUALIFIED'}>
+                  disabled={team.status === 'FINALIZED' || team.status === 'DISQUALIFIED' || !team.problemStatement}
+                  title={!team.problemStatement ? 'The team must choose a problem statement first' : undefined}>
             <ShieldCheck size={12}/> Force finalize
           </button>
           {team.status === 'FINALIZED' && (

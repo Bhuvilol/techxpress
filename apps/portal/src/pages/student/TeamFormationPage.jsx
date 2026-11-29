@@ -22,7 +22,7 @@ import { TeamInviteLink } from '../../components/team/TeamInviteLink.jsx';
 import { normalizeRegistrationNo } from '../../utils/registrationNo.js';
 
 // ── Status banner derived from rules engine evaluation ─────────────────────
-const StatusBanner = ({ status, issues }) => {
+const StatusBanner = ({ status, issues, hasProblemStatement = true }) => {
   if (status === 'DISQUALIFIED') {
     return (
       <div className="flex items-center gap-3 rounded-[4px] border border-status-crit/50 bg-status-crit/10 px-4 py-3">
@@ -36,6 +36,14 @@ const StatusBanner = ({ status, issues }) => {
       <div className="flex items-center gap-3 rounded-[4px] border border-status-live/50 bg-status-live/10 px-4 py-3 shadow-[0_0_16px_-4px_rgba(16,185,129,0.3)]">
         <ShieldCheck size={18} className="text-status-live shrink-0" />
         <div className="font-mono text-[12px] text-status-live font-bold">BERTH CONFIRMED · SQUAD FINALIZED // दल पुष्ट — Team roster is locked for competition.</div>
+      </div>
+    );
+  }
+  if (status === 'QUALIFIED' && !hasProblemStatement) {
+    return (
+      <div className="flex items-center gap-3 rounded-[4px] border border-txp-yellow/50 bg-txp-yellow/10 px-4 py-3">
+        <AlertTriangle size={18} className="text-txp-yellow shrink-0" />
+        <div className="font-mono text-[12px] text-txp-yellow font-bold">RULES SATISFIED · PROBLEM STATEMENT REQUIRED — Choose a problem statement before the leader can finalize.</div>
       </div>
     );
   }
@@ -692,7 +700,7 @@ const MyTeamView = ({ team, evaluation, onMutate }) => {
           </div>
         </div>
 
-        <StatusBanner status={team.status} issues={evaluation?.issues ?? []} />
+        <StatusBanner status={team.status} issues={evaluation?.issues ?? []} hasProblemStatement={Boolean(team.problemStatement)} />
 
         <div className="grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
           <Stat label="Members" value={`${team.memberCount}`} />
@@ -704,12 +712,14 @@ const MyTeamView = ({ team, evaluation, onMutate }) => {
 
         <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
           {isLeader && !isFinalized && !teamDisbandPending && (
-            <button className="glow-button inline-flex items-center gap-2" onClick={finalize} disabled={team.status !== 'QUALIFIED'}>
+            <button className="glow-button inline-flex items-center gap-2" onClick={finalize}
+                    disabled={team.status !== 'QUALIFIED' || !team.problemStatement}
+                    title={!team.problemStatement ? 'Choose a problem statement before finalizing' : undefined}>
               <ShieldCheck size={14} /> Finalize team
             </button>
           )}
           {isLeader && !isFinalized && !teamDisbandPending && (
-            <button className="ghost-button inline-flex items-center gap-2" onClick={() => setPsOpen(true)} disabled={team.status !== 'FORMING'}>
+            <button className="ghost-button inline-flex items-center gap-2" onClick={() => setPsOpen(true)} disabled={team.status !== 'FORMING' && team.status !== 'QUALIFIED'}>
               <ListChecks size={12} /> {team.problemStatement ? 'Change problem statement' : 'Choose problem statement'}
             </button>
           )}

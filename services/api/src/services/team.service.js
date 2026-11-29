@@ -398,7 +398,11 @@ export const teamService = {
       await rulesService.assertTeamMutationsAllowed(tx);
       const team = await membershipService.loadTeamForUpdate(tx, teamId);
       if (team.leaderId !== actorId) throw Forbidden('Only the team leader can change the problem statement');
-      if (team.status !== 'FORMING') throw Conflict('The problem statement can only be changed while the team is forming');
+      // QUALIFIED is allowed too: a problem statement is required to
+      // finalize, so a qualified team without one must be able to pick it.
+      if (team.status !== 'FORMING' && team.status !== 'QUALIFIED') {
+        throw Conflict('The problem statement can only be changed before the team is finalized');
+      }
 
       let data = { psId: null };
       if (psId) {
@@ -406,7 +410,11 @@ export const teamService = {
         if (!ps) throw BadRequest('Invalid problem statement');
         data = { psId: ps.id, domainId: ps.domainId };
       }
-      return tx.team.update({ where: { id: teamId }, data, include: TEAM_DETAIL_INCLUDE });
+      await tx.team.update({ where: { id: teamId }, data });
+      // The domain follows the problem statement and the domain-expert rule
+      // depends on the domain, so re-evaluate FORMING vs QUALIFIED.
+      await rulesService.recomputeTeamStatus(tx, teamId);
+      return tx.team.findUnique({ where: { id: teamId }, include: TEAM_DETAIL_INCLUDE });
     });
   },
 
@@ -418,6 +426,9 @@ export const teamService = {
       if (team.leaderId !== actorId) throw Forbidden('Only the team leader can finalize');
       if (team.status === 'FINALIZED') throw Conflict('Team is already finalized');
       if (team.status === 'DISQUALIFIED') throw Conflict('Team is disqualified');
+
+      const { psId } = await tx.team.findUnique({ where: { id: teamId }, select: { psId: true } });
+      if (!psId) throw Conflict('Choose a problem statement before finalizing the team');
 
       const rules = await rulesService.get(tx);
       const memberProfiles = await loadMemberProfiles(tx, teamId);

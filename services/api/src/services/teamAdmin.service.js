@@ -27,6 +27,12 @@ const reopenToRulesEngine = async (tx, teamId, extraData = {}) => {
   await rulesService.recomputeTeamStatus(tx, teamId);
 };
 
+const assertHasProblemStatement = async (tx, teamId) => {
+  const team = await tx.team.findUnique({ where: { id: teamId }, select: { psId: true } });
+  if (!team) throw NotFound('Team not found');
+  if (!team.psId) throw Conflict('The team must choose a problem statement before it can be finalized');
+};
+
 export const teamAdminService = {
   async forceAddMember({ teamId, userId }) {
     return prisma.$transaction(async (tx) => {
@@ -216,6 +222,9 @@ export const teamAdminService = {
       const team = await membershipService.loadTeamForUpdate(tx, teamId);
       if (team.status === 'FINALIZED') throw Conflict('Team is already finalized');
       if (team.status === 'DISQUALIFIED') throw Conflict('Team is disqualified');
+      // The override bypasses the qualification rules, not the problem
+      // statement: a finalized team must always have one.
+      await assertHasProblemStatement(tx, teamId);
 
       const rules = await rulesService.get(tx);
       const memberProfiles = await loadMemberProfiles(tx, teamId);
@@ -291,14 +300,17 @@ export const teamAdminService = {
     if (!['FORMING', 'QUALIFIED', 'FINALIZED', 'DISQUALIFIED'].includes(status)) {
       throw BadRequest('Invalid status');
     }
-    const team = await prisma.team.update({
-      where: { id: teamId },
-      data: {
-        status,
-        adminOverride: true,
-        ...(status === 'FINALIZED' && { finalizedAt: new Date() }),
-      },
-      include: teamService.detailInclude,
+    const team = await prisma.$transaction(async (tx) => {
+      if (status === 'FINALIZED') await assertHasProblemStatement(tx, teamId);
+      return tx.team.update({
+        where: { id: teamId },
+        data: {
+          status,
+          adminOverride: true,
+          ...(status === 'FINALIZED' && { finalizedAt: new Date() }),
+        },
+        include: teamService.detailInclude,
+      });
     });
     await leaderboardService.rerank();
     return team;
