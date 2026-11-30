@@ -24,8 +24,17 @@
   .fh-btn { width: 34px; height: 34px; font-size: 19px; }
 }
 
+/* Positioning context for the floating note: the label row of one field. */
+.fh-anchor { position: relative; }
+
 .fh-note {
-  margin: 0 0 10px;
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18), 0 10px 24px rgba(0, 0, 0, 0.18);
   padding: 10px 12px;
   color: var(--txp-ink);
   background: var(--txp-paper-hi);

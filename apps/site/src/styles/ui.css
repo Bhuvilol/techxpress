@@ -1530,7 +1530,8 @@ section > .tt-day:first-child { margin-top: 0; }
   border-bottom: 1px solid rgba(21, 19, 32, 0.3);
 }
 .m-book .reg-grid > .input-group:nth-child(odd):not(.reg-span-2) { border-right: 1px solid rgba(21, 19, 32, 0.3); }
-.m-book .input-group > label {
+.m-book .input-group > label,
+.m-book .input-group > .fh-anchor > label {
   display: block;
   margin-bottom: 6px;
   font: 700 16px/1.15 var(--txp-cond);
