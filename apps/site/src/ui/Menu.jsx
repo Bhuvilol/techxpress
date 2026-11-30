@@ -89,7 +89,7 @@ export default function Menu({ onOpen }) {
             </a>
           </li>
           <li>
-            <a href="/TechXpress_PPT_Template.pdf" download className="guide-item guide-item--book">
+            <a href="/TechXpress_PPT_Template.pptx" download="TechXpress_PPT_Template.pptx" className="guide-item guide-item--book">
               <span className="guide-item-en">Download PPT template</span>
               <svg className="guide-item-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </a>
