@@ -335,6 +335,8 @@ export const sendAccessRestoredMail = ({ to, fullName, password }) =>
 // FINALIZED team. Trusted template text only; nothing user-supplied.
 
 const PPT_SITE_URL = 'https://soatechxpress.in';
+// Direct link to the file, so the button downloads it instead of opening the site.
+const PPT_FILE_URL = 'https://soatechxpress.in/TechXpress_PPT_Template.pptx';
 const PPT_FORM_URL = 'https://forms.gle/vQK5Hek8JL3DdPMR9';
 
 const PPT_GUIDELINES = [
@@ -359,7 +361,8 @@ export const sendPptGuidelinesMail = ({ to }) =>
     text:
       'Dear Participants,\n\n' +
       'The official PPT template has been shared in your respective Discord/WhatsApp groups. ' +
-      `Alternatively, you can download it directly from our official website: ${PPT_SITE_URL}\n\n` +
+      `Alternatively, you can download it directly from our official website: ${PPT_SITE_URL}\n` +
+      `Direct download: ${PPT_FILE_URL}\n\n` +
       'Please go through the following guidelines carefully while preparing your presentation:\n\n' +
       PPT_GUIDELINES.map(([k, v]) => `${k.replace('&amp;', '&')}: ${v}`).join('\n\n') +
       '\n\nPPT SUBMISSION DEADLINE\n\n' +
@@ -380,7 +383,7 @@ export const sendPptGuidelinesMail = ({ to }) =>
       intro: 'Dear Participants,',
       body:
         para(`The official PPT template has been shared in your respective Discord/WhatsApp groups. Alternatively, you can download it directly from our official website: <a href="${PPT_SITE_URL}" style="color:#22d3ee;">soatechxpress.in</a>.`) +
-        button('Download PPT template', PPT_SITE_URL) +
+        button('Download PPT template', PPT_FILE_URL) +
         para('Please go through the following guidelines carefully while preparing your presentation:') +
         PPT_GUIDELINES.map(([k, v]) => para(`<strong style="color:#f5f5f5;">${k}:</strong> ${v}`)).join('') +
         sectionTitle('PPT Submission Deadline') +
