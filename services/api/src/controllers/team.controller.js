@@ -1,6 +1,7 @@
 import { teamService } from '../services/team.service.js';
 import { membershipChangeService } from '../services/membershipChange.service.js';
 import { rulesService, loadMemberProfiles } from '../services/rules.service.js';
+import { notifyFinalizedTeamLeader } from '../services/pptGuidelines.service.js';
 import { auditService } from '../services/audit.service.js';
 import { prisma } from '../config/db.js';
 import { NotFound } from '../utils/errors.js';
@@ -126,6 +127,7 @@ export const finalize = async (req, res) => {
     actorId: req.user.id, action: 'TEAM_FINALIZED',
     entityType: 'Team', entityId: team.id,
   });
+  await notifyFinalizedTeamLeader(team);
   res.json({ team });
 };
 

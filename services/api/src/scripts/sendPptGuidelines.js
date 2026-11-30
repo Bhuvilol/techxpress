@@ -7,13 +7,13 @@
 //   MODE=send     send to everyone not already sent
 //
 // Re-runnable: each delivered email is recorded in the audit log
-// (BROADCAST_SENT, details.kind = KIND), and anyone already recorded is
+// (BROADCAST_SENT, details.kind = PPT_GUIDELINES_EMAIL), and anyone already recorded is
 // skipped, so a run that stops halfway can simply be started again.
 
 import { prisma } from '../config/db.js';
 import { sendPptGuidelinesMail } from '../utils/mail.js';
 
-const KIND = 'PPT_GUIDELINES_EMAIL';
+import { PPT_GUIDELINES_EMAIL, sendPptGuidelinesOnce } from '../services/pptGuidelines.service.js';
 const MODE = process.env.MODE ?? 'dry-run';
 const TEST_TO = process.env.TEST_TO;
 const DELAY_MS = Number(process.env.DELAY_MS ?? 300); // ~3 emails/second
@@ -25,16 +25,16 @@ const loadRecipients = async () => {
   const teams = await prisma.team.findMany({
     where: { status: 'FINALIZED' },
     select: {
-      publicId: true,
+      id: true,
       name: true,
       leader: { select: { id: true, email: true, fullName: true, role: true } },
     },
   });
   const members = teams
     .filter((t) => t.leader?.role === 'STUDENT')
-    .map((t) => ({ user: t.leader, team: { publicId: t.publicId, name: t.name } }));
+    .map((t) => ({ user: t.leader, team: { id: t.id, name: t.name } }));
   const sent = await prisma.auditLog.findMany({
-    where: { action: 'BROADCAST_SENT', entityType: 'User', details: { path: ['kind'], equals: KIND } },
+    where: { action: 'BROADCAST_SENT', entityType: 'User', details: { path: ['kind'], equals: PPT_GUIDELINES_EMAIL } },
     select: { entityId: true },
   });
   const done = new Set(sent.map((s) => s.entityId));
@@ -71,18 +71,10 @@ const main = async () => {
   let delivered = 0;
   const failed = [];
   for (const [i, m] of todo.entries()) {
-    const out = await sendPptGuidelinesMail({ to: m.user.email });
+    const out = await sendPptGuidelinesOnce({ teamId: m.team.id, leaderId: m.user.id });
     if (out.delivered) {
       delivered += 1;
-      await prisma.auditLog.create({
-        data: {
-          action: 'BROADCAST_SENT',
-          entityType: 'User',
-          entityId: m.user.id,
-          details: { kind: KIND, email: m.user.email, team: m.team.publicId, messageId: out.id ?? null },
-        },
-      });
-    } else {
+    } else if (!out.skipped) {
       failed.push({ email: m.user.email, error: out.error ?? out.reason });
     }
     if ((i + 1) % 25 === 0) say('progress', { done: i + 1, of: todo.length, delivered, failed: failed.length });
