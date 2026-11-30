@@ -331,16 +331,17 @@ export const sendAccessRestoredMail = ({ to, fullName, password }) =>
   });
 
 // ── announcements ────────────────────────────────────────────────────────
-// Sent in bulk by src/scripts/sendPptGuidelines.js to every member of a
-// FINALIZED team. Trusted template text only; nothing user-supplied.
+// Sent in bulk by src/scripts/sendPptGuidelines.js to finalized team leaders.
 
 const PPT_SITE_URL = 'https://soatechxpress.in';
+// Direct link to the file, so the button downloads it instead of opening the site.
+const PPT_FILE_URL = 'https://soatechxpress.in/TechXpress_PPT_Template.pptx';
 const PPT_FORM_URL = 'https://forms.gle/vQK5Hek8JL3DdPMR9';
 
 const PPT_GUIDELINES = [
   ['PPT Template', 'Use the official PPT template provided. The last two slides are optional.'],
   ['Evaluation Criteria', 'Your PPT will primarily be evaluated based on the quality, feasibility, and effectiveness of your proposed solution to the given problem statement.'],
-  ['Presentation &amp; Design', 'The visual presentation of your PPT will also be considered during evaluation. Ensure that your slides are clean, professional, well-structured, and easy to understand.'],
+  ['Presentation & Design', 'The visual presentation of your PPT will also be considered during evaluation. Ensure that your slides are clean, professional, well-structured, and easy to understand.'],
   ['Theme Restrictions', 'Do not remove, modify, or change the existing background theme of the PPT. All modifications must be made strictly within the designated white content boxes.'],
   ['Slide Limit', 'There is no fixed page limit. However, keep your presentation concise and of a moderate length, covering all the essential aspects of your solution without unnecessary information.'],
   ['Creative Elements', 'You are encouraged to incorporate additional relevant content, diagrams, flowcharts, architecture designs, illustrations, and other visual elements that enhance the clarity and overall quality of your presentation.'],
@@ -357,17 +358,18 @@ export const sendPptGuidelinesMail = ({ to }) =>
     to,
     subject: 'PPT Template & Submission Guidelines – SOA TechXpress 2026',
     text:
-      'Dear Participants,\n\n' +
+      'Dear Team Lead,\n\n' +
       'The official PPT template has been shared in your respective Discord/WhatsApp groups. ' +
-      `Alternatively, you can download it directly from our official website: ${PPT_SITE_URL}\n\n` +
+      `Alternatively, you can download it directly from our official website: ${PPT_SITE_URL}\n` +
+      `Direct download: ${PPT_FILE_URL}\n\n` +
       'Please go through the following guidelines carefully while preparing your presentation:\n\n' +
-      PPT_GUIDELINES.map(([k, v]) => `${k.replace('&amp;', '&')}: ${v}`).join('\n\n') +
-      '\n\nPPT SUBMISSION DEADLINE\n\n' +
+      PPT_GUIDELINES.map(([label, guideline], index) => `${index + 1}. ${label}: ${guideline}`).join('\n\n') +
+      '\n\nPPT Submission Deadline:\n\n' +
       'Participants are advised to submit their PPT by today, 30th November 2026, to avoid any last-minute issues.\n\n' +
       'Recommended Submission Date: 30th November 2026, EOD\n' +
       'Hard Deadline: 1st December 2026, 12:00 PM (Noon)\n\n' +
       'Please note that the deadline is strictly enforced. No submissions will be accepted after 12:00 PM on 1st December 2026.\n\n' +
-      'PPT SUBMISSION FORM\n\n' +
+      'PPT Submission Form:\n\n' +
       "Please submit your team's PPT using the form link provided below.\n\n" +
       'Important: Only the Team Leader is required to fill out and submit the form on behalf of the entire team. ' +
       'Multiple submissions from individual team members are not required.\n\n' +
@@ -377,12 +379,16 @@ export const sendPptGuidelinesMail = ({ to }) =>
       'TEAM SOA TECHXPRESS 2026\n',
     html: wrapHtml({
       heading: 'PPT Template &amp; Submission Guidelines',
-      intro: 'Dear Participants,',
+      intro: 'Dear Team Lead,',
       body:
         para(`The official PPT template has been shared in your respective Discord/WhatsApp groups. Alternatively, you can download it directly from our official website: <a href="${PPT_SITE_URL}" style="color:#22d3ee;">soatechxpress.in</a>.`) +
-        button('Download PPT template', PPT_SITE_URL) +
+        button('Download PPT template', PPT_FILE_URL) +
         para('Please go through the following guidelines carefully while preparing your presentation:') +
-        PPT_GUIDELINES.map(([k, v]) => para(`<strong style="color:#f5f5f5;">${k}:</strong> ${v}`)).join('') +
+        `<ol style="margin:0 0 12px 0;padding-left:24px;font-size:14px;line-height:1.6;color:#d4d4d4;">${
+          PPT_GUIDELINES.map(([label, guideline]) =>
+            `<li style="margin-bottom:12px;"><strong style="color:#f5f5f5;">${escapeHtml(label)}:</strong> ${guideline}</li>`,
+          ).join('')
+        }</ol>` +
         sectionTitle('PPT Submission Deadline') +
         para('Participants are advised to submit their PPT by today, <strong style="color:#f5f5f5;">30th November 2026</strong>, to avoid any last-minute issues.') +
         `<div style="margin:0 0 12px 0;padding:14px 16px;background:#0a0a0a;border:1px solid #2a2a2a;border-radius:4px;font-size:14px;line-height:1.8;color:#d4d4d4;">
