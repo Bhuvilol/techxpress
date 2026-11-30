@@ -1,4 +1,6 @@
 import { prisma } from '../config/db.js';
+import { ADMIN_MEMBER_FIELDS } from '../utils/adminMemberFields.js';
+import { NotFound } from '../utils/errors.js';
 
 // Participant directory: every VERIFIED student, visible to any logged-in user.
 //
@@ -29,6 +31,51 @@ const DIRECTORY_FIELDS = {
 };
 
 export const directoryService = {
+  async adminProfile(id) {
+    const student = await prisma.user.findUnique({
+      where: { id, role: 'STUDENT', verificationStatus: 'VERIFIED' },
+      select: {
+        ...ADMIN_MEMBER_FIELDS,
+        seatNo: true, track: true, preferredDomains: true,
+        lookingFor: true, availability: true, collaborationPreference: true,
+        profilePicUrl: true, researchPublicationUrl: true, bio: true,
+        certificationsAchievements: true, projectInitiative: true,
+        participationExperience: true, achievements: true, hackathonExperience: true,
+        passwordIssuedAt: true, createdAt: true, updatedAt: true,
+        membership: {
+          select: {
+            role: true,
+            joinedAt: true,
+            team: {
+              select: {
+                publicId: true, name: true, status: true, memberCount: true,
+                finalizedAt: true, adminOverride: true,
+                leader: { select: { fullName: true } },
+                domain: { select: { name: true } },
+                problemStatement: { select: { title: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!student) throw NotFound('Verified participant not found');
+
+    const { idCard, preferredDomains, ...profile } = student;
+    const domains = preferredDomains.length
+      ? await prisma.domain.findMany({
+        where: { id: { in: preferredDomains } },
+        select: { id: true, name: true },
+      })
+      : [];
+    const names = new Map(domains.map(({ id, name }) => [id, name]));
+    return {
+      ...profile,
+      hasIdCard: Boolean(idCard),
+      preferredDomains: preferredDomains.map((id) => names.get(id)).filter(Boolean),
+    };
+  },
+
   async list(query = {}) {
     const {
       page,

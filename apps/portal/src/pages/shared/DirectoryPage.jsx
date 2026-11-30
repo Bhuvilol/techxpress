@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Users, Search, Building2, Layers, UserCheck, ChevronDown, Award, X, CheckCircle2,
 } from 'lucide-react';
 import { api } from '../../lib/api.js';
+import { useAuth } from '../../contexts/AuthContext.jsx';
+import { ParticipantDetailsModal } from '../../components/directory/ParticipantDetailsModal.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { PageHeader } from '../../components/ui/PageHeader.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
@@ -30,6 +32,18 @@ const GROUPINGS = [
 const groupKey = (s, by) => (by === 'institution' ? s.institution : s.domain) ?? { id: '_none', name: by === 'institution' ? 'No college' : 'No domain' };
 
 export const DirectoryPage = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const profileTrigger = useRef(null);
+  const openProfile = (student, trigger) => {
+    profileTrigger.current = trigger;
+    setSelectedStudent(student);
+  };
+  const closeProfile = useCallback(() => {
+    setSelectedStudent(null);
+    requestAnimationFrame(() => profileTrigger.current?.focus());
+  }, []);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(24);
   const [search, setSearch] = useState('');
@@ -278,7 +292,7 @@ export const DirectoryPage = () => {
                         {g.items.length > 0 ? (
                           <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">
                             {g.items.map((s) => (
-                              <StudentCard key={s.id} s={s} groupBy={groupBy} />
+                              <StudentCard key={s.id} s={s} groupBy={groupBy} onOpen={isAdmin ? openProfile : undefined} />
                             ))}
                           </div>
                         ) : (
@@ -364,6 +378,13 @@ export const DirectoryPage = () => {
           )}
         </>
       )}
+      {isAdmin && selectedStudent && (
+        <ParticipantDetailsModal
+          key={selectedStudent.id}
+          participant={selectedStudent}
+          onClose={closeProfile}
+        />
+      )}
     </section>
   );
 };
@@ -402,11 +423,11 @@ const Segmented = ({ items, value, onChange }) => (
   </div>
 );
 
-const StudentCard = ({ s, groupBy }) => {
+const StudentCard = ({ s, groupBy, onOpen }) => {
   const secondary = groupBy === 'institution' ? s.domain?.name : s.institution?.name;
   const extraDomains = (s.preferredDomains ?? []).filter((d) => d.id !== s.domain?.id);
   return (
-    <article className="flex flex-col justify-between gap-3.5 rounded-[4px] border border-border-mid bg-bg-surface-1 p-5 transition-all hover:border-txp-yellow/50 hover:bg-bg-surface-2 shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
+    <article className="relative flex flex-col justify-between gap-3.5 rounded-[4px] border border-border-mid bg-bg-surface-1 p-5 transition-all hover:border-txp-yellow/50 hover:bg-bg-surface-2 shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
       <div className="space-y-3">
         <div className="flex items-start gap-3">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[3px] border border-border-mid bg-bg-surface-3 font-cond text-[16px] font-black text-txp-yellow">
@@ -442,6 +463,15 @@ const StudentCard = ({ s, groupBy }) => {
 
       {s.technicalSkills && (
         <p className="line-clamp-2 border-t border-border-dim/60 pt-2 font-mono text-[11px] leading-relaxed text-text-dim">{s.technicalSkills}</p>
+      )}
+      {onOpen && (
+        <button
+          type="button"
+          aria-label={`View participant details for ${s.fullName}`}
+          aria-haspopup="dialog"
+          onClick={(event) => onOpen(s, event.currentTarget)}
+          className="absolute inset-0 cursor-pointer rounded-[4px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-txp-yellow"
+        />
       )}
     </article>
   );
