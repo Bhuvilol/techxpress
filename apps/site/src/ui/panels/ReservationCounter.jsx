@@ -119,16 +119,54 @@ const focusField = (key) => {
 };
 
 function FieldWrap({ field, label, required, hint, error, children, fullWidth = false }) {
-  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpPinned, setHelpPinned] = useState(false); // opened by click/tap
+  const [helpHover, setHelpHover] = useState(false);   // mouse is over the "?"
+  const helpOpen = helpPinned || helpHover;
   const help = hasFieldHelp(field);
+  const helpRef = useRef(null);
+
+  // The note floats over the form, so close it when the student taps or
+  // clicks anywhere else (including the field's own input, to start typing).
+  useEffect(() => {
+    if (!helpPinned) return undefined;
+    const onDown = (e) => {
+      if (helpRef.current && !helpRef.current.contains(e.target)) setHelpPinned(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [helpPinned]);
+
+  // Mouse only: hovering the "?" shows the note, and it stays while the
+  // pointer is over the "?" or the note itself. Touch keeps tap-to-open.
+  // Closing waits a moment so the pointer can cross the gap from the "?" to
+  // the note without it disappearing.
+  const hoverTimer = useRef(null);
+  const onHelpEnter = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(hoverTimer.current);
+    setHelpHover(true);
+  };
+  const onHelpLeave = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setHelpHover(false), 200);
+  };
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
   return (
     <div data-field={field} className={`input-group ${fullWidth ? 'reg-span-2' : ''} ${error ? 'has-error' : ''}`}>
-      <label>
-        {label}
-        {required && <span className="req-star"> *</span>}
-        {help && <HelpButton field={field} open={helpOpen} onToggle={() => setHelpOpen((v) => !v)} />}
-      </label>
-      {help && <HelpNote field={field} open={helpOpen} />}
+      <div className="fh-anchor" ref={helpRef}>
+        <label>
+          {label}
+          {required && <span className="req-star"> *</span>}
+          {help && (
+            <HelpButton field={field} open={helpOpen}
+                        onToggle={() => { setHelpHover(false); setHelpPinned((v) => !v); }}
+                        onPointerEnter={onHelpEnter} onPointerLeave={onHelpLeave} />
+          )}
+        </label>
+        {help && <HelpNote field={field} open={helpOpen} onPointerEnter={onHelpEnter} onPointerLeave={onHelpLeave} />}
+      </div>
       {children}
       {hint && !error && <span className="field-hint">{hint}</span>}
       {error && <span className="field-error">{error}</span>}
