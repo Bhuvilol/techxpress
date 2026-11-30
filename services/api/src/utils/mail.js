@@ -365,7 +365,7 @@ export const sendPptGuidelinesMail = ({ to }) =>
       'Please go through the following guidelines carefully while preparing your presentation:\n\n' +
       PPT_GUIDELINES.map(([label, guideline], index) => `${index + 1}. ${label}: ${guideline}`).join('\n\n') +
       '\n\nPPT Submission Deadline:\n\n' +
-      'Participants are advised to submit their PPT by today, 30th November 2026, to avoid any last-minute issues.\n\n' +
+      'Participants are advised to submit their PPT by 30th November 2026 to avoid any last-minute issues.\n\n' +
       'Recommended Submission Date: 30th November 2026, EOD\n' +
       'Hard Deadline: 1st December 2026, 12:00 PM (Noon)\n\n' +
       'Please note that the deadline is strictly enforced. No submissions will be accepted after 12:00 PM on 1st December 2026.\n\n' +
@@ -390,7 +390,7 @@ export const sendPptGuidelinesMail = ({ to }) =>
           ).join('')
         }</ol>` +
         sectionTitle('PPT Submission Deadline') +
-        para('Participants are advised to submit their PPT by today, <strong style="color:#f5f5f5;">30th November 2026</strong>, to avoid any last-minute issues.') +
+        para('Participants are advised to submit their PPT by <strong style="color:#f5f5f5;">30th November 2026</strong> to avoid any last-minute issues.') +
         `<div style="margin:0 0 12px 0;padding:14px 16px;background:#0a0a0a;border:1px solid #2a2a2a;border-radius:4px;font-size:14px;line-height:1.8;color:#d4d4d4;">
           <div><span style="color:#888;">Recommended Submission Date:</span> <strong style="color:#f5f5f5;">30th November 2026, EOD</strong></div>
           <div><span style="color:#888;">Hard Deadline:</span> <strong style="color:#f87171;">1st December 2026, 12:00 PM (Noon)</strong></div>
