@@ -19,6 +19,15 @@ router.get('/directory',
   }),
 );
 
+router.get('/directory/:id',
+  requireAuth,
+  requireRole('ADMIN'),
+  ah(async (req, res) => {
+    const student = await directoryService.adminProfile(req.params.id);
+    res.set('Cache-Control', 'private, no-store').json({ student });
+  }),
+);
+
 // A student changes their own 4 domains (first = main domain).
 router.patch('/me/domains',
   requireAuth,
