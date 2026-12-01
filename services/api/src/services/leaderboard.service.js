@@ -16,14 +16,12 @@ import { Conflict, NotFound } from '../utils/errors.js';
 //                          Useful after a data fix or backfill.
 //
 // finalScore semantics:
-//   - finalScore = sum of non-null round scores
-//   - if every round is null, finalScore = null (team is unranked)
+//   - finalScore = sum of non-null round and bonus scores
+//   - if every score is null, finalScore = null (team is unranked)
 //
 // rank semantics:
 //   - rows with null finalScore get rank = null
-//   - rows are ranked dense by finalScore DESC, ties get the same rank
-//     (standard competition ranking would skip the next rank; we use
-//     dense for prettier display — flip if the spec requires otherwise)
+//   - rank by total, Round 3, Round 2, Round 1, then team ID
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ROUND_FIELD = {
@@ -42,15 +40,8 @@ const computeFinal = ({ r1Score, r2Score, r3Score, bonusScore }) => {
 const lockStandings = (tx) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('vortex.leaderboard'))`;
 
-// Single in-tx ranking sweep, executed as one SQL UPDATE-FROM. Uses
-// DENSE_RANK so ties share a rank and the next score gets rank+1
-// (matches the previous JS behavior). Rows with null finalScore stay
-// null. `IS DISTINCT FROM` skips writes when the rank didn't change.
-//
-// Postgres folds unquoted identifiers to lowercase; Prisma keeps the
-// model name as the table name with quoted camelCase columns, so all
-// identifiers below are quoted.
-//
+// Rank eligible teams with unique, consecutive ranks. Missing round scores
+// sort after recorded scores, including zero. Skip writes to unchanged ranks.
 // Only ELIGIBLE rows are ranked: a score exists AND the team is FINALIZED.
 // Disqualified teams (or any team moved out of FINALIZED by an admin) keep
 // their scores but get rank NULL, so they drop off the leaderboard and awards
@@ -63,9 +54,13 @@ const reRankAll = (tx) => tx.$executeRawUnsafe(`
     SELECT e."teamId",
            CASE
              WHEN e."finalScore" IS NOT NULL AND t."status" = 'FINALIZED'
-             THEN DENSE_RANK() OVER (
+             THEN ROW_NUMBER() OVER (
                     PARTITION BY (e."finalScore" IS NOT NULL AND t."status" = 'FINALIZED')
-                    ORDER BY e."finalScore" DESC)
+                    ORDER BY e."finalScore" DESC,
+                             e."r3Score" DESC NULLS LAST,
+                             e."r2Score" DESC NULLS LAST,
+                             e."r1Score" DESC NULLS LAST,
+                             e."teamId" ASC)
              ELSE NULL
            END AS new_rank
     FROM "LeaderboardEntry" e

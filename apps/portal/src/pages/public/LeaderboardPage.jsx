@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Trophy, EyeOff, Radio, Train } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useApi } from '../../hooks/useApi.js';
@@ -8,63 +9,49 @@ import { CardSkeleton } from '../../components/ui/Skeleton.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { ApiError } from '../../lib/api.js';
 
-const RANK_BADGE = (rank) => {
-  if (rank === 1) return <Badge tone="yellow" dot className="!text-[11px] !py-1 !px-2.5">#1 1ST CLASS</Badge>;
-  if (rank === 2) return <Badge tone="cyan" dot className="!text-[11px] !py-1 !px-2.5">#2 2ND CLASS</Badge>;
-  if (rank === 3) return <Badge tone="warn" dot className="!text-[11px] !py-1 !px-2.5">#3 3RD CLASS</Badge>;
-  return <Badge tone="dim" className="!text-[11px] !py-1 !px-2">#{rank ?? '—'}</Badge>;
-};
-
 const PODIUM_STYLES = [
-  'border-txp-yellow/60 bg-txp-yellow/[0.08] shadow-[0_0_24px_rgba(255,196,0,0.12)] md:col-start-2 md:min-h-64 md:px-6 md:py-6',
-  'border-cyan-400/30 bg-cyan-400/[0.05] md:col-start-1',
-  'border-amber-600/40 bg-amber-600/[0.06] md:col-start-3',
+  'border-txp-yellow/50 bg-txp-yellow/[0.06] md:col-start-2 md:min-h-44 md:py-6',
+  'border-border-mid bg-bg-surface-2 md:col-start-1',
+  'border-border-mid bg-bg-surface-2 md:col-start-3',
 ];
 
 function PodiumCard({ entry, position, showMarks }) {
-  const { team, rank, finalScore, r1Score, r2Score, r3Score, bonusScore } = entry;
+  const { team, rank, finalScore } = entry;
   const isLeader = position === 0;
 
   return (
-    <article className={`flex min-w-0 flex-col items-center gap-3 rounded-[4px] border px-4 py-4 text-center md:row-start-1 ${PODIUM_STYLES[position]}`}>
-      {RANK_BADGE(rank)}
+    <article className={`flex min-w-0 flex-col items-center justify-center gap-2 rounded-[4px] border px-4 py-4 text-center md:row-start-1 ${PODIUM_STYLES[position]}`}>
+      <span className={`font-mono text-xs uppercase tracking-wider ${isLeader ? 'text-txp-yellow' : 'text-text-secondary'}`}>
+        Rank {rank}
+      </span>
       <div className="w-full">
         <h2 className={`break-words font-cond font-black uppercase leading-tight text-text-primary ${isLeader ? 'text-3xl md:text-4xl' : 'text-2xl'}`}>
           {team.name}
         </h2>
-        <p className="mt-1 font-mono text-xs text-text-secondary">{team.domain.name}</p>
-        {team.problemStatement?.title && (
-          <p className="mt-1 break-words text-xs text-text-secondary">{team.problemStatement.title}</p>
-        )}
+        <p className="mt-1 text-xs text-text-secondary">{team.domain.name}</p>
       </div>
       {showMarks && (
-        <>
-          <div className="flex items-baseline gap-2">
-            <span className={`font-cond font-black leading-none text-txp-yellow ${isLeader ? 'text-5xl' : 'text-4xl'}`}>{finalScore ?? '—'}</span>
-            <span className="font-mono text-[10px] uppercase text-text-secondary">Total score</span>
-          </div>
-          <dl className="mt-auto grid w-full max-w-72 grid-cols-4 gap-2 border-t border-border-mid pt-2 font-mono text-xs text-text-secondary">
-            {[r1Score, r2Score, r3Score, bonusScore].map((score, index) => (
-              <div key={index}>
-                <dt className="text-[10px] uppercase">{index === 3 ? 'Bonus Round' : `Round ${index + 1}`}</dt>
-                <dd className="mt-0.5 text-text-primary">{score ?? '—'}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
+        <p className="mt-1 flex items-baseline gap-2">
+          <span className={`font-cond font-black leading-none ${isLeader ? 'text-5xl text-txp-yellow' : 'text-3xl text-text-primary'}`}>
+            {finalScore ?? '—'}
+          </span>
+          <span className="text-xs text-text-secondary">total</span>
+        </p>
       )}
     </article>
   );
 }
 
 export const LeaderboardPage = () => {
+  const [showFullTable, setShowFullTable] = useState(false);
   // Logged-in users get live socket updates; everyone also polls every 30 s
   const { data, loading, error, refetch } = useApi(() => api.get('/api/leaderboard'), [], { pollMs: 30000 });
 
   // Server informs when a jury score lands → refetch
   useSocketEvent('leaderboard:changed', () => refetch(), []);
-  const podium = data?.entries.slice(0, 3) ?? [];
-  const remaining = data?.entries.slice(3) ?? [];
+  const entries = data?.entries ?? [];
+  const podium = entries.slice(0, 3).filter(({ rank }) => rank != null);
+  const tableEntries = showFullTable ? entries : entries.slice(podium.length);
 
   return (
     <section className="mx-auto max-w-6xl px-6 py-12">
@@ -115,14 +102,23 @@ export const LeaderboardPage = () => {
             </div>
           </div>
 
-          <section aria-label="Top ranked squads" className="grid gap-3 p-4 sm:p-6 md:grid-cols-[1fr_1.25fr_1fr] md:items-end md:gap-4">
-            {podium.map((entry, position) => (
-              <PodiumCard key={entry.team.id} entry={entry} position={position} showMarks={data.showMarks} />
-            ))}
-          </section>
-
-          {remaining.length > 0 && (
-            <div className="overflow-x-auto border-t border-border-mid scroll-panel">
+          {podium.length > 0 && (
+            <section aria-label="Top ranked squads" className="space-y-3 p-4 sm:p-6">
+              <div className="grid gap-3 md:grid-cols-[1fr_1.25fr_1fr] md:items-end md:gap-4">
+                {podium.map((entry, position) => (
+                  <PodiumCard key={entry.team.id} entry={entry} position={position} showMarks={data.showMarks} />
+                ))}
+              </div>
+              <div className="flex justify-end">
+                <button type="button" aria-pressed={showFullTable} onClick={() => setShowFullTable((visible) => !visible)}
+                  className="text-xs text-text-secondary underline-offset-4 hover:text-text-primary hover:underline">
+                  {showFullTable ? 'Hide podium teams from table' : 'Show full standings'}
+                </button>
+              </div>
+            </section>
+          )}
+          {tableEntries.length > 0 && (
+            <div className={`overflow-x-auto scroll-panel ${podium.length ? 'border-t border-border-mid' : ''}`}>
               <table className="w-full min-w-[700px]">
                 <thead>
                   <tr className="border-b border-border-dim text-left bg-bg-surface-1/50">
@@ -138,13 +134,15 @@ export const LeaderboardPage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {remaining.map((e) => (
+                  {tableEntries.map((e) => (
                     <tr
                       key={e.team.id}
                       className="border-b border-border-dim/60 last:border-0 hover:bg-txp-yellow/[0.04] transition-colors"
                     >
                       <td className="px-5 py-4">
-                        {RANK_BADGE(e.rank)}
+                        <Badge tone="dim" className="whitespace-nowrap !text-[11px] !py-1 !px-2">
+                          {e.rank == null ? '—' : `#${e.rank}`}
+                        </Badge>
                       </td>
                       <td className="px-5 py-4">
                         <div className="font-cond text-[18px] font-black uppercase tracking-tight text-text-primary">
