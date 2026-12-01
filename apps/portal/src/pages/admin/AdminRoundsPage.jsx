@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Lock, Unlock, AlertTriangle } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useApi } from '../../hooks/useApi.js';
@@ -9,6 +10,115 @@ import { confirm } from '../../components/ui/Confirm.jsx';
 
 const ROUND_FIELD = { ROUND_1: 'round1State', ROUND_2: 'round2State', ROUND_3: 'round3State' };
 const STATES = ['LOCKED', 'UNLOCKED', 'CLOSED'];
+
+function BonusRoundCard() {
+  const toast = useToast();
+  const [query, setQuery] = useState('');
+  const [teams, setTeams] = useState(null);
+  const [selectedId, setSelectedId] = useState('');
+  const [score, setScore] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const selected = teams?.find((team) => team.id === selectedId);
+  const fieldClass = 'rounded border border-border-mid bg-bg-surface-2 px-3 py-2 text-sm text-text-primary';
+  const buttonClass = 'rounded border border-txp-yellow/50 px-4 py-2 text-sm font-bold text-txp-yellow disabled:opacity-50';
+
+  async function search(event) {
+    event.preventDefault();
+    if (!query.trim() || searching) return;
+    setSearching(true);
+    setTeams(null);
+    setSelectedId('');
+    try {
+      const result = await api.get(`/api/admin/rounds/bonus/teams?q=${encodeURIComponent(query.trim())}`);
+      setTeams(result.teams);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    if (!selected || score === '' || saving) return;
+    setSaving(true);
+    try {
+      const { bonusScore } = await api.put('/api/admin/rounds/bonus', { teamId: selected.id, score: Number(score) });
+      setTeams((current) => current.map((team) => (
+        team.id === selected.id ? { ...team, leaderboard: { bonusScore } } : team
+      )));
+      setScore(String(bonusScore));
+      toast.success(`Bonus score saved for ${selected.name}`);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <article className="glass-card flat mt-6 space-y-4">
+      <div>
+        <h2 className="font-sans text-base font-bold">Bonus Round</h2>
+        <p className="mt-1 text-sm text-text-secondary">Award up to 10 bonus marks to a finalized team.</p>
+      </div>
+      <form onSubmit={search} className="flex flex-wrap items-end gap-2">
+        <label className="grid min-w-0 flex-1 gap-1 text-sm sm:max-w-sm">
+          Team name
+          <input
+            type="search"
+            className={fieldClass}
+            value={query}
+            maxLength={100}
+            disabled={searching || saving}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setTeams(null);
+              setSelectedId('');
+            }}
+          />
+        </label>
+        <button type="submit" className={buttonClass} disabled={!query.trim() || searching || saving}>
+          {searching ? 'Searching…' : 'Search'}
+        </button>
+      </form>
+      {teams?.length === 0 && <p role="status" className="text-sm text-text-secondary">No matching finalized teams.</p>}
+      {teams?.length > 0 && (
+        <form onSubmit={save} className="flex flex-wrap items-end gap-3">
+          <label className="grid gap-1 text-sm">
+            Matching teams
+            <select
+              className={fieldClass}
+              value={selectedId}
+              disabled={saving}
+              onChange={(event) => {
+                const team = teams.find((result) => result.id === event.target.value);
+                setSelectedId(event.target.value);
+                setScore(team?.leaderboard?.bonusScore?.toString() ?? '');
+              }}
+            >
+              <option value="">Select a team</option>
+              {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+            </select>
+          </label>
+          {selected && (
+            <>
+              <label className="grid gap-1 text-sm">
+                Marks out of 10
+                <input className={`${fieldClass} w-32`} type="number" min="0" max="10" step="1" required
+                  value={score} disabled={saving} onChange={(event) => setScore(event.target.value)} />
+              </label>
+              <button type="submit" className={buttonClass} disabled={score === '' || saving}>
+                {saving ? 'Saving…' : 'Save bonus'}
+              </button>
+            </>
+          )}
+        </form>
+      )}
+    </article>
+  );
+}
 
 export const AdminRoundsPage = () => {
   const toast = useToast();
@@ -80,6 +190,7 @@ export const AdminRoundsPage = () => {
           })}
         </div>
       )}
+      <BonusRoundCard />
     </>
   );
 };

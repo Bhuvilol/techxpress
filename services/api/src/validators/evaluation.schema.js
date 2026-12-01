@@ -52,6 +52,9 @@ export const setRoundStateSchema = z.object({
   state: z.enum(['LOCKED', 'UNLOCKED', 'CLOSED']),
 });
 
+export const bonusTeamSearchSchema = z.object({ q: z.string().trim().min(1).max(100) });
+export const setBonusScoreSchema = z.object({ teamId: cuid, score: z.number().int().min(0).max(10) });
+
 // ── leaderboard
 export const leaderboardQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(500).optional(),

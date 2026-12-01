@@ -22,7 +22,7 @@ const PODIUM_STYLES = [
 ];
 
 function PodiumCard({ entry, position, showMarks }) {
-  const { team, rank, finalScore, r1Score, r2Score, r3Score } = entry;
+  const { team, rank, finalScore, r1Score, r2Score, r3Score, bonusScore } = entry;
   const isLeader = position === 0;
 
   return (
@@ -43,10 +43,10 @@ function PodiumCard({ entry, position, showMarks }) {
             <span className={`font-cond font-black leading-none text-txp-yellow ${isLeader ? 'text-5xl' : 'text-4xl'}`}>{finalScore ?? '—'}</span>
             <span className="font-mono text-[10px] uppercase text-text-secondary">Total score</span>
           </div>
-          <dl className="mt-auto grid w-full max-w-64 grid-cols-3 gap-2 border-t border-border-mid pt-2 font-mono text-xs text-text-secondary">
-            {[r1Score, r2Score, r3Score].map((score, index) => (
+          <dl className="mt-auto grid w-full max-w-72 grid-cols-4 gap-2 border-t border-border-mid pt-2 font-mono text-xs text-text-secondary">
+            {[r1Score, r2Score, r3Score, bonusScore].map((score, index) => (
               <div key={index}>
-                <dt className="text-[10px] uppercase">Round {index + 1}</dt>
+                <dt className="text-[10px] uppercase">{index === 3 ? 'Bonus Round' : `Round ${index + 1}`}</dt>
                 <dd className="mt-0.5 text-text-primary">{score ?? '—'}</dd>
               </div>
             ))}
@@ -71,7 +71,7 @@ export const LeaderboardPage = () => {
       <PageHeader
         kicker="Live Departure Standings // परिणाम तालिका"
         title="Live Leaderboard"
-        description="Aggregated standings across Round 1, Round 2, and Final Round evaluations. Live updates as juries submit scores."
+        description="Live standings across the three jury rounds and the Bonus Round."
         actions={
           <div className="flex items-center gap-2 rounded-[3px] border border-status-live/40 bg-status-live/10 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-status-live">
             <Radio size={14} className="animate-pulse-soft" />
@@ -133,6 +133,7 @@ export const LeaderboardPage = () => {
                     <th className="px-4 py-3.5 text-right font-cond text-[13px] font-black uppercase tracking-[0.14em] text-text-dim">Round 1</th>
                     <th className="px-4 py-3.5 text-right font-cond text-[13px] font-black uppercase tracking-[0.14em] text-text-dim">Round 2</th>
                     <th className="px-4 py-3.5 text-right font-cond text-[13px] font-black uppercase tracking-[0.14em] text-text-dim">Round 3</th>
+                    <th className="px-4 py-3.5 text-right font-cond text-[13px] font-black uppercase tracking-[0.14em] text-text-dim">Bonus Round</th>
                     <th className="px-6 py-3.5 text-right font-cond text-[14px] font-black uppercase tracking-[0.14em] text-txp-yellow">Total Score</th>
                   </tr>
                 </thead>
@@ -169,6 +170,9 @@ export const LeaderboardPage = () => {
                       </td>
                       <td className="px-4 py-4 text-right font-mono text-[13px] text-text-secondary">
                         {data.showMarks ? (e.r3Score ?? '—') : '••'}
+                      </td>
+                      <td className="px-4 py-4 text-right font-mono text-[13px] text-text-secondary">
+                        {data.showMarks ? (e.bonusScore ?? '—') : '••'}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <span className="font-cond text-[22px] font-black text-txp-yellow tracking-tight">

@@ -1,5 +1,6 @@
 import { prisma } from '../config/db.js';
 import { rulesService } from './rules.service.js';
+import { Conflict, NotFound } from '../utils/errors.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LEADERBOARD
@@ -29,12 +30,17 @@ const ROUND_FIELD = {
   ROUND_1: 'r1Score',
   ROUND_2: 'r2Score',
   ROUND_3: 'r3Score',
+  BONUS: 'bonusScore',
 };
 
-const computeFinal = (r1, r2, r3) => {
-  if (r1 == null && r2 == null && r3 == null) return null;
-  return (r1 ?? 0) + (r2 ?? 0) + (r3 ?? 0);
+const computeFinal = ({ r1Score, r2Score, r3Score, bonusScore }) => {
+  const scores = [r1Score, r2Score, r3Score, bonusScore].filter((score) => score != null);
+  return scores.length ? scores.reduce((sum, score) => sum + score, 0) : null;
 };
+
+// Serialize score changes and rebuilds before reading the score columns.
+const lockStandings = (tx) =>
+  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('vortex.leaderboard'))`;
 
 // Single in-tx ranking sweep, executed as one SQL UPDATE-FROM. Uses
 // DENSE_RANK so ties share a rank and the next score gets rank+1
@@ -81,19 +87,21 @@ export const leaderboardService = {
   async applyScore(tx, { teamId, round, total }) {
     const field = ROUND_FIELD[round];
     if (!field) throw new Error(`Invalid round: ${round}`);
+    await lockStandings(tx);
 
     const existing = await tx.leaderboardEntry.findUnique({
       where: { teamId },
-      select: { r1Score: true, r2Score: true, r3Score: true },
+      select: { r1Score: true, r2Score: true, r3Score: true, bonusScore: true },
     });
 
     const next = {
       r1Score: existing?.r1Score ?? null,
       r2Score: existing?.r2Score ?? null,
       r3Score: existing?.r3Score ?? null,
+      bonusScore: existing?.bonusScore ?? null,
     };
     next[field] = total;
-    const finalScore = computeFinal(next.r1Score, next.r2Score, next.r3Score);
+    const finalScore = computeFinal(next);
 
     await tx.leaderboardEntry.upsert({
       where: { teamId },
@@ -106,6 +114,25 @@ export const leaderboardService = {
     return tx.leaderboardEntry.findUnique({ where: { teamId } });
   },
 
+  searchBonusTeams(query) {
+    const name = query.replace(/[\\%_]/g, '\\$&');
+    return prisma.team.findMany({
+      where: { ...ELIGIBLE_TEAM, name: { contains: name, mode: 'insensitive' } },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: 15,
+      select: { id: true, name: true, leaderboard: { select: { bonusScore: true } } },
+    });
+  },
+
+  setBonusScore({ teamId, score }) {
+    return prisma.$transaction(async (tx) => {
+      const team = await tx.team.findUnique({ where: { id: teamId }, select: { status: true } });
+      if (!team) throw NotFound('Team not found');
+      if (team.status !== 'FINALIZED') throw Conflict('Team must be finalized before receiving a bonus score');
+      return leaderboardService.applyScore(tx, { teamId, round: 'BONUS', total: score });
+    });
+  },
+
   /**
    * Admin-triggered full rebuild. Reads every Evaluation, regenerates
    * LeaderboardEntry rows, then re-ranks. Single transaction.
@@ -115,13 +142,17 @@ export const leaderboardService = {
    * so ranks close up immediately. Cheap: one UPDATE in its own transaction.
    */
   async rerank() {
-    await prisma.$transaction((tx) => reRankAll(tx));
+    await prisma.$transaction(async (tx) => {
+      await lockStandings(tx);
+      await reRankAll(tx);
+    });
   },
 
   eligibleTeamFilter: ELIGIBLE_TEAM,
 
   async recomputeAll() {
     return prisma.$transaction(async (tx) => {
+      await lockStandings(tx);
       const evals = await tx.evaluation.findMany({
         select: { teamId: true, round: true, total: true },
       });
@@ -135,16 +166,18 @@ export const leaderboardService = {
       }
 
       // Wipe entries for teams that no longer have any scores.
-      const allEntries = await tx.leaderboardEntry.findMany({ select: { teamId: true } });
-      for (const { teamId } of allEntries) {
-        if (!buckets.has(teamId)) {
+      const allEntries = await tx.leaderboardEntry.findMany({ select: { teamId: true, bonusScore: true } });
+      for (const { teamId, bonusScore } of allEntries) {
+        if (bonusScore != null) {
+          buckets.set(teamId, { r1Score: null, r2Score: null, r3Score: null, ...buckets.get(teamId), bonusScore });
+        } else if (!buckets.has(teamId)) {
           await tx.leaderboardEntry.delete({ where: { teamId } });
         }
       }
 
       // Upsert each scored team.
       for (const [teamId, scores] of buckets) {
-        const finalScore = computeFinal(scores.r1Score, scores.r2Score, scores.r3Score);
+        const finalScore = computeFinal(scores);
         await tx.leaderboardEntry.upsert({
           where: { teamId },
           update: { ...scores, finalScore },
@@ -192,6 +225,7 @@ export const leaderboardService = {
       r1Score:    rules.showMarks ? r.r1Score    : null,
       r2Score:    rules.showMarks ? r.r2Score    : null,
       r3Score:    rules.showMarks ? r.r3Score    : null,
+      bonusScore: rules.showMarks ? r.bonusScore : null,
       team: r.team,
       updatedAt: r.updatedAt,
     }));

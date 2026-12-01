@@ -404,6 +404,7 @@ model LeaderboardEntry {
   r1Score    Int?
   r2Score    Int?
   r3Score    Int?
+  bonusScore Int?
   finalScore Float?
   rank       Int?
   updatedAt  DateTime @updatedAt
