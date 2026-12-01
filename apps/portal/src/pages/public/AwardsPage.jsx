@@ -1,5 +1,5 @@
 import {
-  Trophy, Medal, ScrollText, Rocket, Globe2, Sparkles, Train, Gift, Users, Award
+  Trophy, Medal, ScrollText, Globe2, Sparkles, Train, Gift, Users, Award
 } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader.jsx';
 import { NeonBorderCard } from '../../components/ui/NeonBorderCard.jsx';
@@ -24,7 +24,6 @@ const PODIUM = [
       { icon: Trophy, text: 'Team trophy' },
       { icon: Medal, text: 'Medal for every team member' },
       { icon: ScrollText, text: 'Certificate of merit' },
-      { icon: Rocket, text: 'Incubation & mentoring support' },
       { icon: Globe2, text: 'Featured on the college website' },
     ],
   },
@@ -40,7 +39,6 @@ const PODIUM = [
       { icon: Trophy, text: 'Winner’s trophy' },
       { icon: Medal, text: 'Medal for every team member' },
       { icon: ScrollText, text: 'Certificate of merit' },
-      { icon: Rocket, text: 'Incubation & mentoring support' },
       { icon: Globe2, text: 'Featured on the college website' },
     ],
   },
@@ -55,7 +53,6 @@ const PODIUM = [
       { icon: Trophy, text: 'Team trophy' },
       { icon: Medal, text: 'Medal for every team member' },
       { icon: ScrollText, text: 'Certificate of merit' },
-      { icon: Rocket, text: 'Incubation & mentoring support' },
       { icon: Globe2, text: 'Featured on the college website' },
     ],
   },
