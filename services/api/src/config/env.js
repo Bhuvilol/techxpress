@@ -38,6 +38,8 @@ const schema = z.object({
   // Used for links in emails: ${APP_URL}/vortex/login.
   APP_URL: optionalString(z.string().url()),
 
+  JURY_SCORES_SPREADSHEET_ID: optionalString(z.string().regex(/^[\w-]+$/)),
+
   // Cloudflare Email Service (transactional email). Optional — when any of
   // MAIL_FROM, CF_ACCOUNT_ID or CF_EMAIL_API_TOKEN is absent, mail.js logs and
   // skips. MAIL_FROM must be on the domain onboarded in Email Service, e.g.

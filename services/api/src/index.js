@@ -34,6 +34,7 @@ import awardsRoutes from './routes/awards.js';
 import studentsRoutes from './routes/students.js';
 
 import { initIO, closeIO } from './realtime/io.js';
+import { startJuryScoresSync } from './services/juryScoresSync.service.js';
 
 const app = express();
 
@@ -111,9 +112,11 @@ const server = app.listen(env.PORT, () => {
 });
 
 initIO(server);
+const stopJuryScoresSync = startJuryScoresSync(env.JURY_SCORES_SPREADSHEET_ID);
 
 const shutdown = async (signal) => {
   logger.info('shutdown', { signal });
+  stopJuryScoresSync();
   await closeIO();
   server.close(async () => {
     await prisma.$disconnect();

@@ -7,6 +7,7 @@ name: Deploy API
 #
 # Repository variables (Settings → Secrets and variables → Actions → Variables):
 #   GCP_PROJECT_ID, GCP_REGION, WIF_PROVIDER, DEPLOYER_SA
+# Optional: JURY_SCORES_SPREADSHEET_ID (enables background score sync).
 
 on:
   push:
@@ -67,9 +68,15 @@ jobs:
           fi
 
       - name: Deploy the service
+        env:
+          JURY_SCORES_SPREADSHEET_ID: ${{ vars.JURY_SCORES_SPREADSHEET_ID }}
         run: |
           echo "Previous revision: $(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.latestReadyRevisionName)')"
-          gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --quiet
+          sync_flags=(--update-env-vars "JURY_SCORES_SPREADSHEET_ID=$JURY_SCORES_SPREADSHEET_ID")
+          if [[ -n "$JURY_SCORES_SPREADSHEET_ID" ]]; then
+            sync_flags+=(--no-cpu-throttling)
+          fi
+          gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --quiet "${sync_flags[@]}"
 
       - name: Smoke test /api/health
         run: |
