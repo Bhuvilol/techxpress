@@ -178,7 +178,7 @@ export const AwardsPage = () => {
               </div>
               <div className="mt-6 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-text-dim border-t border-border-dim pt-3">
                 <Gift size={12} className="text-txp-teal" />
-                <span>Certificate · mentoring · college website feature</span>
+                <span>Certificate · college website feature</span>
               </div>
             </div>
           ))}
