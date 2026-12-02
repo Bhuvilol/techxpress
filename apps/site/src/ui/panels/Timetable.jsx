@@ -39,10 +39,7 @@ export default function Timetable({ titleId }) {
             <tbody>
               {day.stops.map((stop) => (
                 <tr key={stop.title} className={stop.key ? 'is-key' : undefined}>
-                  <td className="tt-time">
-                    {stop.time}
-                    {stop.endTime && <><br />–{stop.endTime}</>}
-                  </td>
+                  <td className="tt-time">{stop.time}</td>
                   <td className="tt-event">
                     <span className="tt-junction" aria-hidden="true" />
                     {stop.title}
