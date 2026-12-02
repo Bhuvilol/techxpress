@@ -112,7 +112,7 @@ export const TIMETABLE = {
         { time: '09:45', title: 'TechXpress hackathon begins', venue: 'CL', key: true },
         { time: '11:00', title: 'Evaluation Wave 1 (Framing)', venue: 'CL 3rd floor' },
         { time: '12:30', title: 'Flashmob (Danza/Odanza)', venue: 'CL 3rd floor' },
-        { time: '13:00', endTime: '13:45', title: 'Lunch', venue: 'CL' },
+        { time: '13:00', title: 'Lunch', venue: 'CL' },
         { time: '15:30', title: 'Evaluation Wave 2 (Integration Checks)', detail: 'Elimination 1 (Top 20)', venue: 'CL 3rd floor', key: true },
         { time: '18:45', title: 'Hackathon break', venue: 'CL' },
         { time: '18:45', title: 'Evening snacks (during the break)', venue: 'CL' },
