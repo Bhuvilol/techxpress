@@ -27,7 +27,9 @@ export const STATION = {
 // The orange LED indicator board.
 export const LED = {
   intro: '12026 TECHXPRESS · BOARDING',
-  headline: '12026 TECHXPRESS',
+  headline: 'THE HACK STARTS NOW!!!',
+  // The headline as the station board sets it: one line per row.
+  headlineLines: ['THE HACK', 'STARTS NOW!!!'],
   // After the opening the board scrambles again and switches to a countdown
   // to this moment (India time): timer on top, `countdownLabel` below.
   // Once it passes, `closedLabel` shows under the headline.

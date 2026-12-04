@@ -28,6 +28,7 @@ import { AdminAuditPage }        from './pages/admin/AdminAuditPage.jsx';
 import { AdminTestingPage }      from './pages/admin/AdminTestingPage.jsx';
 import { AdminRegistryPage }     from './pages/admin/AdminRegistryPage.jsx';
 import { AdminStaffPage }        from './pages/admin/AdminStaffPage.jsx';
+import { AdminShowtimePage }      from './pages/admin/AdminShowtimePage.jsx';
 import { TESTING_ENABLED }       from './lib/features.js';
 import { CoordinatorVerificationPage } from './pages/coordinator/CoordinatorVerificationPage.jsx';
 
@@ -61,6 +62,7 @@ export const App = () => (
       <Route path="/admin/teams"         element={<AdminTeamsPage />} />
       <Route path="/admin/rules"         element={<AdminRulesPage />} />
       <Route path="/admin/rounds"        element={<AdminRoundsPage />} />
+      <Route path="/admin/showtime"      element={<AdminShowtimePage />} />
       <Route path="/admin/taxonomy"      element={<AdminTaxonomyPage />} />
       <Route path="/admin/broadcast"     element={<AdminBroadcastPage />} />
       <Route path="/admin/audit"         element={<AdminAuditPage />} />

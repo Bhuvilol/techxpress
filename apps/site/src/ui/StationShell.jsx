@@ -11,6 +11,8 @@ import LoginButton from './LoginButton.jsx';
 import Hints from './Hints.jsx';
 import DoorTransition from './DoorTransition.jsx';
 import Guide from '../guide/Guide.jsx';
+import ShowtimeOverlay from '../showtime/ShowtimeOverlay.jsx';
+import { useShowFinished, useShowtime } from '../showtime/useShowtime.js';
 import About from './panels/About.jsx';
 import Timetable from './panels/Timetable.jsx';
 import Prizes from './panels/Prizes.jsx';
@@ -59,13 +61,27 @@ export default function StationShell() {
   const [pnrPrefill, setPnrPrefill] = useState(null);
   const [opener, setOpener] = useState(null);
   const dirtyRef = useRef(false);
+  const show = useShowtime();
+  const showDone = useShowFinished(show);
+  // While a show is switched on and until its curtains have opened, the station
+  // holds at its scrambling board; its opening plays after the reveal.
+  const showHold = show.enabled && !showDone;
+  // A new GO rebuilds the station under the countdown (the curtains hide it),
+  // so it starts from the boot state, not from its finished scene.
+  const [seenShow, setSeenShow] = useState(() => (showHold ? show.startedAt : null));
+  const [stationRun, setStationRun] = useState(0);
+  if (showHold && seenShow !== show.startedAt) {
+    setSeenShow(show.startedAt);
+    setStationRun((n) => n + 1);
+    setIntroDone(false);
+  }
 
   // Fallback in case the stage never calls onIntroDone.
   useEffect(() => {
-    if (introDone) return undefined;
+    if (introDone || showHold) return undefined;
     const t = setTimeout(() => setIntroDone(true), INTRO_FALLBACK_MS);
     return () => clearTimeout(t);
-  }, [introDone]);
+  }, [introDone, showHold]);
 
   const onIntroDone = useCallback(() => setIntroDone(true), []);
 
@@ -100,7 +116,7 @@ export default function StationShell() {
   return (
     <div className={`txp-shell${introDone ? ' is-ready' : ''}${panelOpen ? ' has-panel' : ''}`}>
       <div className="txp-stage" inert={panelOpen}>
-        <Station onHotspot={(name) => openPanel(name)} dimmed={panelOpen} onIntroDone={onIntroDone} />
+        <Station key={stationRun} onHotspot={(name) => openPanel(name)} dimmed={panelOpen} onIntroDone={onIntroDone} showDone={showDone} hold={showHold} />
       </div>
 
       {introDone && (
@@ -142,6 +158,7 @@ export default function StationShell() {
         </Panel>
       )}
 
+      <ShowtimeOverlay show={show} />
       <Guide panel={panel} onOpen={openPanel} onClose={close} ready={introDone} />
       <LiveStatus ready={introDone} />
       <DoorTransition />

@@ -90,7 +90,7 @@ const usePauseWhenHidden = (rootRef) => {
   }, [rootRef]);
 };
 
-export default function Station({ onHotspot, dimmed = false, onIntroDone }) {
+export default function Station({ onHotspot, dimmed = false, onIntroDone, showDone = false, hold = false }) {
   const composition = useMedia(TALL_QUERY) ? 'tall' : 'wide';
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const view = useView(composition);
@@ -102,6 +102,10 @@ export default function Station({ onHotspot, dimmed = false, onIntroDone }) {
   // 'loading' (LED board art decoding, black) -> 'boot' (board drops and
   // scrambles while the rest decodes) -> 'intro' -> 'done'. Decided at mount.
   const [phase, setPhase] = useState(() => (shouldPlayIntro() ? 'loading' : 'done'));
+  // While a show runs (hold), the station waits at its scrambling board, under
+  // the curtains. The opening goes on once the show has ended.
+  const [bootReady, setBootReady] = useState(false);
+  if (phase === 'boot' && bootReady && !hold) setPhase('intro');
   const rootRef = useRef(null);
   const rigRef = useRef(null);
   const introRef = useRef(null);
@@ -140,7 +144,7 @@ export default function Station({ onHotspot, dimmed = false, onIntroDone }) {
     bootRef.current = playBoard(rootRef.current, viewRef.current);
     let alive = true;
     const minTime = new Promise((resolve) => { setTimeout(resolve, BOOT_MIN_MS); });
-    Promise.all([preload(allSources(placements)), minTime]).then(() => { if (alive) setPhase('intro'); });
+    Promise.all([preload(allSources(placements)), minTime]).then(() => { if (alive) setBootReady(true); });
     return () => {
       alive = false;
       bootRef.current.forEach((a) => a.finish());
@@ -165,12 +169,13 @@ export default function Station({ onHotspot, dimmed = false, onIntroDone }) {
   }, [phase, announceDone]);
 
   const skip = useCallback(() => {
+    if (hold) return; // a running show cannot be skipped from the station
     if (introRef.current) introRef.current.anims.forEach((a) => a.finish());
     else {
       bootRef.current.forEach((a) => a.finish());
       setPhase('done');
     }
-  }, []);
+  }, [hold]);
 
   // The LED text scrambles while boarding, locks in at the start of the
   // opening, then runs as normal.
@@ -202,7 +207,7 @@ export default function Station({ onHotspot, dimmed = false, onIntroDone }) {
   const overlayFor = (p) => {
     const ph = !p.art;
     if (p.id === 'nameboard') return <NameBoardText box={p.box} u={u} onPlaceholder={ph} />;
-    if (p.id === 'ledboard') return <LedText box={p.box} u={u} scroll={ledLocked && motion} boot={ledBoot} ready={phase === 'done'} />;
+    if (p.id === 'ledboard') return <LedText box={p.box} u={u} boot={ledBoot} ready={phase === 'done'} themed={showDone} />;
     if (p.id === 'timetable') return <TimetableText box={p.box} u={u} />;
     return null;
   };
@@ -276,7 +281,7 @@ export default function Station({ onHotspot, dimmed = false, onIntroDone }) {
         </>
       )}
       <div className="stage__dim" aria-hidden="true" />
-      {!live && (
+      {!live && !hold && (
         <button type="button" className="stage__skip" onClick={skip}>
           {HINTS.skip}
         </button>

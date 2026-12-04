@@ -74,3 +74,7 @@ export const removeUserFromTeamRoom = (userId, teamId) => {
     logger.debug('realtime.leave_skipped', { userId, teamId, reason: err.message });
   }
 };
+
+// ── showtime (the train site's opening show). Public room: anyone on the site.
+export const emitShowtimeState = (state) =>
+  safeEmit('showtime', 'showtime:state', state);

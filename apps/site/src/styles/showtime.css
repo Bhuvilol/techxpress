@@ -1,0 +1,194 @@
+/* The opening show: LED board countdown, shrink to the top, pink curtains. */
+
+.showtime {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+/* Once the curtains are open the station is visible and taps go through. */
+.showtime--curtain { pointer-events: none; }
+
+.showtime-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0 14px, transparent 14px 46px),
+    linear-gradient(90deg, #a81f55 0%, #e8508a 42%, #f48bb4 50%, #e8508a 58%, #a81f55 100%);
+  box-shadow: inset 0 0 60px rgba(40, 0, 16, 0.55);
+  will-change: transform;
+}
+.showtime-curtain--left { left: 0; }
+.showtime-curtain--right { right: 0; }
+
+/* The curtains open on a keyframe animation, started part-way through by a
+   negative delay (set from the server's clock), so every visitor sees them at
+   the same point, including late joiners. */
+.showtime--curtain .showtime-curtain {
+  animation: showtime-open 2600ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation-delay: var(--curtain-delay, 0ms);
+}
+.showtime--curtain .showtime-curtain--right { animation-name: showtime-open-right; }
+
+@keyframes showtime-open {
+  from { transform: translateX(0); }
+  to { transform: translateX(-102%); }
+}
+@keyframes showtime-open-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(102%); }
+}
+
+/* Switched on, before GO: a black screen with the notice blinking on it. */
+.showtime--waiting {
+  background: #000;
+  display: grid;
+  place-items: center;
+  padding: 4vw;
+  text-align: center;
+}
+.showtime-incoming {
+  margin: 0;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 900;
+  font-size: clamp(44px, 9vw, 160px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #e0281f;
+  position: relative;
+  text-shadow: 0 0 6px rgba(224, 40, 31, 0.45);
+  animation: showtime-glitch-main 6s steps(1, end) infinite;
+}
+/* Glitch: now and then, two slices of the notice jump sideways and split
+   their colour for a fraction of a second, then the notice is whole again.
+   The letters themselves do not bend or stretch. */
+.showtime-incoming::before,
+.showtime-incoming::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  animation-duration: 6s;
+  animation-iteration-count: infinite;
+  animation-timing-function: steps(1, end);
+}
+.showtime-incoming::before {
+  color: #ff6a55;
+  animation-name: showtime-slice-a;
+}
+.showtime-incoming::after {
+  color: #ffe2d6;
+  animation-name: showtime-slice-b;
+}
+@keyframes showtime-slice-a {
+  0%, 84%, 100% { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateX(0); }
+  85% { opacity: 0.9; clip-path: inset(22% 0 58% 0); transform: translateX(0.8vw); }
+  86.5% { opacity: 0.9; clip-path: inset(40% 0 30% 0); transform: translateX(-0.6vw); }
+  88% { opacity: 0; }
+}
+@keyframes showtime-slice-b {
+  0%, 86%, 100% { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateX(0); }
+  87% { opacity: 0.85; clip-path: inset(62% 0 16% 0); transform: translateX(-1vw); }
+  88.5% { opacity: 0.85; clip-path: inset(10% 0 74% 0); transform: translateX(0.5vw); }
+  90% { opacity: 0; }
+}
+@keyframes showtime-glitch-main {
+  0%, 84%, 100% { text-shadow: 0 0 6px rgba(224, 40, 31, 0.45); }
+  85%, 88% { text-shadow: 0.3vw 0 0 rgba(255, 106, 85, 0.7), -0.3vw 0 0 rgba(120, 220, 255, 0.45); }
+}
+/* The dark screen inside the board's artwork, as fractions of the board. */
+.showtime-screen {
+  position: absolute;
+  left: 5.7%;
+  top: 14.5%;
+  width: 88.6%;
+  height: 60%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* The board. Its artwork is the frame; the countdown sits inside it. */
+.showtime-board {
+  position: absolute;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  transition: left 1400ms cubic-bezier(0.7, 0, 0.3, 1),
+              top 1400ms cubic-bezier(0.7, 0, 0.3, 1),
+              width 1400ms cubic-bezier(0.7, 0, 0.3, 1),
+              height 1400ms cubic-bezier(0.7, 0, 0.3, 1);
+  filter: drop-shadow(0 0 22px rgba(232, 80, 138, 0.55));
+}
+
+/* Under the board, clear of the chains. It fades out once the board shrinks. */
+.showtime-label {
+  position: absolute;
+  top: calc(100% + 3cqi);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  font-size: 5.4cqi;
+  color: #ffd23f;
+  text-shadow: 0 0 10px rgba(255, 210, 63, 0.6), 0 2px 0 #151320;
+  transition: opacity 400ms ease;
+}
+.showtime--shrink .showtime-label,
+.showtime--curtain .showtime-label { opacity: 0; }
+
+.showtime-digits {
+  position: relative;
+  margin: 0;
+  font-family: 'Barlow Condensed', 'Arial Narrow', monospace;
+  font-weight: 900;
+  font-size: 25cqi;
+  line-height: 1;
+  /* The digit glyphs sit high in their line box; this centres them on the screen. */
+  top: 0.27em;
+  white-space: nowrap;
+  color: #e0281f;
+  -webkit-text-stroke: 0.9cqi #e0281f;
+  text-shadow: 0 0 14px rgba(224, 40, 31, 0.85);
+  font-variant-numeric: tabular-nums;
+  animation: showtime-glitch 2.4s steps(1, end) infinite;
+}
+
+/* Digital danger: scanlines across the digits and a jitter now and then. */
+.showtime-digits::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 5px);
+  pointer-events: none;
+}
+
+@keyframes showtime-glitch {
+  0%, 88%, 100% { transform: none; text-shadow: 0 0 14px rgba(224, 40, 31, 0.85); }
+  89% { transform: translateX(-3%) skewX(-6deg); text-shadow: 3px 0 #18b3b0, -3px 0 #e8508a; }
+  91% { transform: translateX(2%) skewX(4deg); text-shadow: -4px 0 #18b3b0, 3px 0 #ffd23f; }
+  93% { transform: none; text-shadow: 0 0 14px rgba(224, 40, 31, 0.85); }
+}
+
+/* Visitors who asked for less motion get the same phases without the sliding. */
+@media (prefers-reduced-motion: reduce) {
+  .showtime--curtain .showtime-curtain { animation: none; transform: translateX(-102%); }
+  .showtime--curtain .showtime-curtain--right { transform: translateX(102%); }
+  .showtime-board { transition: none; }
+  .showtime-digits { animation: none; }
+  .showtime-incoming::before,
+  .showtime-incoming::after { display: none; }
+}
