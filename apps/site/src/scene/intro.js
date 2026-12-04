@@ -35,15 +35,16 @@ function dropFrames(el, ctx) {
 }
 
 // The sun comes in from the side it sits on (left on phones, right on wide
-// screens), from just off the screen, on a low arc that eases to a stop.
+// screens), from just off the screen, and eases to a stop in one movement.
+// One segment with one easing: extra keyframes would each start a new easing,
+// and the sun would pause at every join.
 function sunriseFrames(el, ctx) {
   const left = el.offsetLeft + ctx.ox;
   const fromLeft = left + el.offsetWidth / 2 < ctx.vw / 2;
   const dx = fromLeft ? -(left + el.offsetWidth + 20 * ctx.u) : ctx.vw - left + 20 * ctx.u;
   const lift = 90 * ctx.u;
   return [
-    { transform: `translate(${dx}px, ${lift}px)`, easing: 'cubic-bezier(.25,.6,.35,1)' },
-    { transform: `translate(${dx * 0.35}px, ${lift * 0.15}px)`, offset: 0.55, easing: 'cubic-bezier(.3,.6,.4,1)' },
+    { transform: `translate(${dx}px, ${lift}px)` },
     { transform: 'translate(0px, 0px)' },
   ];
 }
@@ -109,7 +110,7 @@ function runCues(root, ctx, cues, anims) {
           run(el, dropFrames(el, ctx), { duration: DROP_MS, delay });
           break;
         case 'sunrise':
-          run(el, sunriseFrames(el, ctx), { duration: SUNRISE_MS, delay });
+          run(el, sunriseFrames(el, ctx), { duration: SUNRISE_MS, delay, easing: 'cubic-bezier(.25,.6,.35,1)' });
           break;
         case 'slide-in': {
           const { duration, frames } = slideFrames(el, ctx, cue.duration ?? 1000);

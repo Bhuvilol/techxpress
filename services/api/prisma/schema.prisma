@@ -95,6 +95,10 @@ enum AuditAction {
   BROADCAST_SENT
   SCORE_SUBMITTED
   REGISTRY_SYNCED
+  BONUS_SCORE_UPDATED
+  SHOWTIME_UPDATED
+  SHOWTIME_STARTED
+  SHOWTIME_RESET
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -470,4 +474,18 @@ model AuditLog {
 
   @@index([action, createdAt])
   @@index([entityType, entityId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SHOWTIME: the opening show on the train site. One row. The admin presses GO
+// on the portal; startedAt is the server moment the show began, and every
+// site visitor counts down from it. startedAt null means idle.
+// ─────────────────────────────────────────────────────────────────────────────
+model ShowState {
+  id               String    @id @default("showtime")
+  enabled          Boolean   @default(false)
+  countdownSeconds Int       @default(600)
+  startedAt        DateTime?
+  updatedAt        DateTime  @updatedAt
+  updatedById      String?
 }

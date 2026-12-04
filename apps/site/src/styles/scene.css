@@ -260,12 +260,23 @@
 
 /* The notice line breathes gently so the eye goes to it. */
 .ov-led__row + .ov-led__row { animation: led-breathe 2.4s ease-in-out infinite; }
+/* The two headline rows stay steady; only the notice line breathes. */
+.ov-led__row--head { animation: none; }
 @keyframes led-breathe {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.72; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ov-led__row + .ov-led__row { animation: none; }
+}
+
+/* After the opening show the board text takes the countdown's red (see
+   showtime.css), heavier than the usual red-orange. */
+.ov-led--pink .ov-led__text {
+  color: #e0281f;
+  font-weight: 900;
+  -webkit-text-stroke: calc(var(--dot) * 0.35) #e0281f;
+  text-shadow: 0 0 calc(var(--dot) * 0.7) rgba(224, 40, 31, 0.9);
 }
 
 .ov-led__text {

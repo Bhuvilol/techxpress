@@ -17,9 +17,12 @@ import { getUserStatus } from '../utils/userStatusCache.js';
 //   - Client passes JWT in handshake auth: io({ auth: { token } })
 //   - We verify with ACCESS_TOKEN_SECRET, attach socket.data.user, then auto-
 //     join `global` and `user:<id>`. Connections without a valid token are
-//     rejected at handshake time — no anonymous sockets.
+//     rejected at handshake time. One exception: the train site's opening
+//     show connects with auth { showtime: true } and no token. Those sockets
+//     get no user and join only the public `showtime` room.
 //
 // Rooms:
+//   showtime     — everyone, including anonymous visitors (train site opening)
 //   global       — every authenticated socket
 //   user:<id>    — that user's private inbox (invites, request decisions, ...)
 //   team:<id>    — members of a single team (membership-change events)
@@ -33,6 +36,12 @@ let io = null;
 
 const verifyHandshake = async (socket, next) => {
   const token = socket.handshake.auth?.token;
+  // Anonymous visitors (the train site) may connect only to the public
+  // showtime room. They get no user, so no other handler applies to them.
+  if (!token && socket.handshake.auth?.showtime === true) {
+    socket.data.user = null;
+    return next();
+  }
   if (!token) return next(new Error('AUTH_REQUIRED'));
   let payload;
   try {
@@ -51,8 +60,22 @@ const verifyHandshake = async (socket, next) => {
   next();
 };
 
-const wireSocket = (socket) => {
+const wireSocket = async (socket) => {
   const { user } = socket.data;
+
+  socket.join('showtime');
+  if (!user) {
+    // Anonymous visitor: send the current show state, then nothing else.
+    // Dynamic import avoids a cycle (service -> emitter -> io).
+    try {
+      const { showtimeService } = await import('../services/showtime.service.js');
+      socket.emit('showtime:state', await showtimeService.getPublicState());
+    } catch (err) {
+      logger.error('socket.showtime_state_failed', { err: err.message });
+    }
+    return;
+  }
+
   socket.join('global');
   socket.join(`user:${user.id}`);
 

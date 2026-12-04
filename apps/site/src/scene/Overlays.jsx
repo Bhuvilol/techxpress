@@ -4,7 +4,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LED, STATION, TIMETABLE, LABELS } from '../content/station.js';
-import { OVERLAYS, ledStatus, subBox } from './overlays.js';
+import { OVERLAYS, subBox } from './overlays.js';
 import { LED_RESOLVE_MS } from './stage.js';
 
 const px = (n) => `${n}px`;
@@ -113,52 +113,25 @@ function useCountdown(ready) {
   return { stage, now };
 }
 
-// Orange dot-matrix text. The dots are a CSS mask on the text itself; the
-// scrolling line moves in whole-dot steps so its dots stay on the grid, like
-// a real indicator board.
-export function LedText({ box, u, scroll, boot = null, ready = false }) {
+// Orange dot-matrix text: the headline, one line per row. The dots are a CSS mask on
+// the text itself, so they stay on the grid, like a real indicator board.
+export function LedText({ box, u, boot = null, ready = false, themed = false }) {
   const f = OVERLAYS.ledboard;
   const b = subBox(box, f.box);
   const pitch = Math.max(2, b.h * u * f.pitch);
   const rowH = pitch * 11;
-  const trackRef = useRef(null);
-  const textRef = useRef(null);
-  const status = ledStatus();
-  const headline = useScramble(LED.headline, boot);
-  const statusShown = useScramble(status, boot);
+  const [lineA, lineB] = LED.headlineLines;
+  const headlineA = useScramble(lineA, boot);
+  const headlineB = useScramble(lineB, boot);
   const { stage, now } = useCountdown(ready);
   const swapping = stage === 'swap' ? 'resolve' : null;
   const timerShown = useScramble(timerText(now), swapping);
   const labelShown = useScramble(LED.countdownLabel, swapping);
   const counting = stage === 'swap' || stage === 'timer';
-  const closed = stage === 'closed';
-
-  useEffect(() => {
-    if (!scroll || counting || closed) return undefined;
-    const track = trackRef.current;
-    const text = textRef.current;
-    let anim = null;
-    let alive = true;
-    // Measure only once the LED font is in, or the travel comes out short.
-    (document.fonts?.ready ?? Promise.resolve()).then(() => {
-      if (!alive) return;
-      const start = Math.ceil(track.clientWidth / pitch) * pitch;
-      const steps = Math.ceil((start + text.offsetWidth) / pitch);
-      const speed = 70 * u; // px per second
-      anim = text.animate(
-        [{ transform: `translateX(${start}px)` }, { transform: `translateX(${start - steps * pitch}px)` }],
-        { duration: ((steps * pitch) / speed) * 1000, iterations: Infinity, easing: `steps(${steps}, end)` },
-      );
-    });
-    return () => {
-      alive = false;
-      anim?.cancel();
-    };
-  }, [scroll, pitch, u, status, counting, closed]);
 
   const dots = { '--dot': px(pitch), padding: `${px(pitch)} ${px(pitch * 2)}` };
   return (
-    <div className={`ov ov-led${boot ? ' ov-led--boot' : ''}`} style={{ ...boxStyle(b, u), ...dots }} aria-hidden="true">
+    <div className={`ov ov-led${boot ? ' ov-led--boot' : ''}${themed ? ' ov-led--pink' : ''}`} style={{ ...boxStyle(b, u), ...dots }} aria-hidden="true">
       {counting ? (
         <>
           <div className="ov-led__row">
@@ -170,15 +143,11 @@ export function LedText({ box, u, scroll, boot = null, ready = false }) {
         </>
       ) : (
         <>
-          <div className="ov-led__row">
-            <FitLine className="ov-led__text" size={rowH} fitKey={boot ? 'boot' : headline}>{headline}</FitLine>
+          <div className="ov-led__row ov-led__row--head">
+            <FitLine className="ov-led__text" size={rowH} fitKey={boot ? 'boot' : headlineA}>{headlineA}</FitLine>
           </div>
-          <div className={`ov-led__row${scroll && !closed ? ' ov-led__row--track' : ''}`} ref={trackRef}>
-            {closed
-              ? <FitLine className="ov-led__text" size={rowH * 0.82} fitKey="closed">{LED.closedLabel}</FitLine>
-              : scroll
-                ? <span ref={textRef} className="ov-led__text ov-led__scroll" style={{ fontSize: px(rowH * 0.82) }}>{status}</span>
-                : <FitLine className="ov-led__text" size={rowH * 0.82} fitKey={boot ? 'boot' : statusShown}>{statusShown}</FitLine>}
+          <div className="ov-led__row ov-led__row--head">
+            <FitLine className="ov-led__text" size={rowH} fitKey={boot ? 'boot' : headlineB}>{headlineB}</FitLine>
           </div>
         </>
       )}
