@@ -12,6 +12,7 @@ export const AdminVotePage = () => {
   const { data, error, loading, refetch } = useApi(() => api.get('/api/admin/vote'), [], { pollMs: 5000 });
   const [draft, setDraft] = useState(null); // selected team IDs, before saving
   const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState(''); // filters the team checklist
   const [qr, setQr] = useState(null);
 
   const voteUrl = `${window.location.origin}${import.meta.env.BASE_URL}vote`;
@@ -30,6 +31,13 @@ export const AdminVotePage = () => {
   const saved = data ? data.teams.filter((t) => t.voteEligible).map((t) => t.id) : [];
   const selected = draft ?? saved;
   const max = data?.maxTeams ?? 20;
+
+  // Filter the checklist by name or TXT ID; the order from the API is kept.
+  const needle = query.trim().toLowerCase();
+  const visibleTeams = needle
+    ? (data?.teams ?? []).filter((team) =>
+        team.name.toLowerCase().includes(needle) || team.publicId.toLowerCase().includes(needle))
+    : (data?.teams ?? []);
   const dirty = draft !== null && [...draft].sort().join() !== [...saved].sort().join();
 
   function toggleTeam(id) {
@@ -110,9 +118,25 @@ export const AdminVotePage = () => {
               <h2 className="font-cond text-xl font-black uppercase">Teams ({selected.length}/{max})</h2>
               <button type="button" className={button} disabled={!dirty || saving} onClick={saveTeams}>Save teams</button>
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                className="input-glass min-w-0 flex-1"
+                placeholder="Search by team name or TXT ID"
+                aria-label="Search teams"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {query && (
+                <button type="button" className={button} onClick={() => setQuery('')}>Clear</button>
+              )}
+            </div>
             {data.teams.length === 0 && <p className="text-sm text-text-secondary">No finalized teams yet.</p>}
+            {data.teams.length > 0 && visibleTeams.length === 0 && (
+              <p className="text-sm text-text-secondary">No team matches “{query}”.</p>
+            )}
             <ul className="grid gap-2 md:grid-cols-2">
-              {data.teams.map((team) => {
+              {visibleTeams.map((team) => {
                 const checked = selected.includes(team.id);
                 const full = !checked && selected.length >= max;
                 return (
