@@ -40,6 +40,18 @@ const schema = z.object({
 
   JURY_SCORES_SPREADSHEET_ID: optionalString(z.string().regex(/^[\w-]+$/)),
 
+  // Audience vote fingerprinting & device attestation (all optional; defaults
+  // keep existing behaviour working with zero extra configuration).
+  VOTE_FINGERPRINT_SALT: optionalString(z.string().min(16)),
+  VOTE_REQUIRE_ATTESTATION: z
+    .enum(['true', 'false', ''])
+    .default('false')
+    .transform((v) => v === 'true'),
+  VOTE_LOW_ENTROPY_LIMIT: z.coerce.number().int().min(1).max(100).default(5),
+  VOTE_TURNSTILE_SECRET: optionalString(z.string()),
+  VOTE_PAT_ISSUER_KEY: optionalString(z.string()),
+  VOTE_WEBAUTHN_RP_ID: optionalString(z.string()),
+
   // Cloudflare Email Service (transactional email). Optional — when any of
   // MAIL_FROM, CF_ACCOUNT_ID or CF_EMAIL_API_TOKEN is absent, mail.js logs and
   // skips. MAIL_FROM must be on the domain onboarded in Email Service, e.g.

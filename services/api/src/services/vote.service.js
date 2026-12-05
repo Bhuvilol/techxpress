@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { prisma } from '../config/db.js';
 import { BadRequest, Conflict, Forbidden, NotFound } from '../utils/errors.js';
+import { deviceTrustService, parseClientDevice } from './deviceTrust.service.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AUDIENCE VOTE
@@ -40,7 +41,8 @@ export const voteService = {
   },
 
   // Public: the open flag, the choices, and the team this browser voted for.
-  async getForVoter(voterId) {
+  async getForVoter(voterId, headers = {}) {
+    const device = parseClientDevice(headers);
     const [open, teams, existing] = await Promise.all([
       isOpen(),
       prisma.team.findMany({
@@ -52,14 +54,17 @@ export const voteService = {
         ? prisma.vote.findUnique({ where: { voterHash: hashVoter(voterId) }, select: { teamId: true } })
         : null,
     ]);
-    return { open, teams, votedTeamId: existing?.teamId ?? null };
+    const votedTeamId = existing?.teamId ?? deviceTrustService.getRecordedTeamForDevice(device) ?? null;
+    return { open, teams, votedTeamId };
   },
 
-  async cast(voterId, teamId) {
+  async cast(voterId, teamId, { headers = {}, remoteIp } = {}) {
     if (!(await isOpen())) throw Forbidden('Voting is closed');
 
     const team = await prisma.team.findFirst({ where: { id: teamId, ...votableWhere }, select: { id: true } });
     if (!team) throw NotFound('This team is not open for voting');
+
+    const trustCtx = await deviceTrustService.verifyBeforeCast({ headers, remoteIp });
 
     try {
       await prisma.vote.create({ data: { voterHash: hashVoter(voterId), teamId } });
@@ -68,6 +73,8 @@ export const voteService = {
       if (err?.code === 'P2002') throw Conflict('You have already voted from this browser');
       throw err;
     }
+
+    deviceTrustService.recordVote(trustCtx, teamId);
     return { teamId };
   },
 

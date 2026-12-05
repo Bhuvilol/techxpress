@@ -1,20 +1,26 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { getVoterId } from '../../lib/voter.js';
+import { getDeviceHeaders } from '../../lib/deviceFingerprint.js';
 import { useApi } from '../../hooks/useApi.js';
 import { useToast } from '../../contexts/ToastContext.jsx';
 import { PageHeader } from '../../components/ui/PageHeader.jsx';
 import { CardSkeleton } from '../../components/ui/Skeleton.jsx';
 
-// Audience vote. No login: one vote per browser (see lib/voter.js).
+// Audience vote. No login: one vote per browser + device fingerprint.
 export const VotePage = () => {
   const toast = useToast();
   const voterId = getVoterId();
   const [choice, setChoice] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const voteHeaders = async () => ({
+    ...(voterId ? { 'X-Voter-Id': voterId } : {}),
+    ...(await getDeviceHeaders()),
+  });
+
   const { data, error, loading, refetch } = useApi(
-    () => api.get('/api/vote', { headers: voterId ? { 'X-Voter-Id': voterId } : {} }),
+    async () => api.get('/api/vote', { headers: await voteHeaders() }),
     [],
     { refetchOnFocus: false },
   );
@@ -24,7 +30,7 @@ export const VotePage = () => {
     if (!choice || saving) return;
     setSaving(true);
     try {
-      await api.post('/api/vote', { teamId: choice }, { headers: { 'X-Voter-Id': voterId } });
+      await api.post('/api/vote', { teamId: choice }, { headers: await voteHeaders() });
       toast.success('Thanks! Your vote is in.');
     } catch (err) {
       toast.error(err.message);
