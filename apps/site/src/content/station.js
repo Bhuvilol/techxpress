@@ -50,6 +50,7 @@ export const LABELS = {
   about: { english: 'About', hindi: 'परिचय', hint: 'About TechXpress' },
   timetable: { english: 'Timetable', hindi: 'समय सारणी', hint: 'Event schedule' },
   prizes: { english: 'Fare chart', hindi: 'किराया सूची', hint: 'Prizes' },
+  vote: { english: 'Voting poll', hindi: 'मतदान', hint: 'Vote for your favourite team' },
   faq: { english: 'Enquiry', hindi: 'पूछताछ', hint: 'Questions and answers' },
   pnr: { english: 'PNR status', hindi: 'पी.एन.आर. स्थिति', hint: 'Check your registration' },
   countdown: { english: 'Departure board', hindi: 'प्रस्थान', hint: 'Countdown to the hackathon' },
