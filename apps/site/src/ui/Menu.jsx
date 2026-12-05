@@ -2,7 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { BOOK, LABELS, UI } from '../content/station.js';
 import { goToPortal, PORTAL_URL } from './portal.js';
 
-const ITEMS = ['about', 'timetable', 'prizes', 'faq', 'pnr', 'countdown'];
+const ITEMS = ['about', 'timetable', 'vote', 'faq', 'pnr', 'countdown'];
+
+// The audience vote is a page on the portal, so it is a plain link, not a panel.
+const VOTE_URL = 'https://soatechxpress.in/vortex/vote';
 
 // The yellow "STATION GUIDE" plate, top right: every panel, booking, the
 // portal and the motion switch.
@@ -70,10 +73,17 @@ export default function Menu({ onOpen }) {
         <ul className="guide-list">
           {ITEMS.map((name) => (
             <li key={name}>
-              <a href={`#${name}`} onClick={(e) => pick(e, name)} className="guide-item">
-                <span className="guide-item-en">{LABELS[name].english}</span>
-                <span className="guide-item-hi" lang="hi">{LABELS[name].hindi}</span>
-              </a>
+              {name === 'vote' ? (
+                <a href={VOTE_URL} className="guide-item">
+                  <span className="guide-item-en">{LABELS.vote.english}</span>
+                  <span className="guide-item-hi" lang="hi">{LABELS.vote.hindi}</span>
+                </a>
+              ) : (
+                <a href={`#${name}`} onClick={(e) => pick(e, name)} className="guide-item">
+                  <span className="guide-item-en">{LABELS[name].english}</span>
+                  <span className="guide-item-hi" lang="hi">{LABELS[name].hindi}</span>
+                </a>
+              )}
             </li>
           ))}
           <li>
