@@ -93,3 +93,13 @@ export const teamChatLimiter = rateLimit({
     });
   },
 });
+
+// Audience vote: per IP. A whole venue shares one public IP, so this must allow
+// a full room voting at once. It only stops a script flooding from one machine.
+// The real guard against repeat votes is one vote per browser (services/vote.service.js).
+export const voteLimiter = rateLimit({
+  ...common,
+  windowMs: 10 * MINUTE,
+  limit: 1000,
+  handler: limited('vote_ip'),
+});

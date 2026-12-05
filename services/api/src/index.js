@@ -32,6 +32,8 @@ import adminStaffRoutes from './routes/adminStaff.js';
 import { publicRouter as taxonomyPublicRouter, adminRouter as taxonomyAdminRouter } from './routes/taxonomy.js';
 import awardsRoutes from './routes/awards.js';
 import studentsRoutes from './routes/students.js';
+import voteRoutes from './routes/vote.js';
+import adminVoteRoutes from './routes/adminVote.js';
 import showtimeRoutes from './routes/showtime.js';
 import adminShowtimeRoutes from './routes/adminShowtime.js';
 
@@ -105,6 +107,8 @@ app.use('/api/taxonomy', taxonomyPublicRouter);
 app.use('/api/admin/taxonomy', taxonomyAdminRouter);
 app.use('/api/awards', awardsRoutes);
 app.use('/api/students', studentsRoutes);
+app.use('/api/vote', voteRoutes);
+app.use('/api/admin/vote', adminVoteRoutes);
 app.use('/api/showtime', showtimeRoutes);
 app.use('/api/admin/showtime', adminShowtimeRoutes);
 
