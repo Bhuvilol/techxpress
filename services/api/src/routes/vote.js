@@ -9,6 +9,7 @@ import * as vote from '../controllers/vote.controller.js';
 const router = Router();
 
 router.get('/', ah(vote.getForVoter));
+router.get('/attestation/challenge', ah(vote.getAttestationChallenge));
 router.post('/', voteLimiter, validate({ body: castVoteSchema }), ah(vote.cast));
 
 export default router;
