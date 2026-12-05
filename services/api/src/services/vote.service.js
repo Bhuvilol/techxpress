@@ -78,7 +78,8 @@ export const voteService = {
       prisma.team.findMany({
         where: { OR: [{ status: 'FINALIZED' }, { voteEligible: true }] },
         select: { id: true, name: true, publicId: true, status: true, voteEligible: true },
-        orderBy: { name: 'asc' },
+        // Chosen teams first, so they can be seen together in one block.
+        orderBy: [{ voteEligible: 'desc' }, { name: 'asc' }],
       }),
       prisma.vote.groupBy({ by: ['teamId'], _count: { _all: true } }),
     ]);
