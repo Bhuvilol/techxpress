@@ -10,6 +10,7 @@ import { LeaderboardPage }     from './pages/public/LeaderboardPage.jsx';
 import { AwardsPage }          from './pages/public/AwardsPage.jsx';
 import { ProblemStatementsPage } from './pages/public/ProblemStatementsPage.jsx';
 import { JoinTeamPage }        from './pages/public/JoinTeamPage.jsx';
+import { VotePage }            from './pages/public/VotePage.jsx';
 
 import { DashboardPage }       from './pages/student/DashboardPage.jsx';
 import { TeamFormationPage }   from './pages/student/TeamFormationPage.jsx';
@@ -28,6 +29,7 @@ import { AdminAuditPage }        from './pages/admin/AdminAuditPage.jsx';
 import { AdminTestingPage }      from './pages/admin/AdminTestingPage.jsx';
 import { AdminRegistryPage }     from './pages/admin/AdminRegistryPage.jsx';
 import { AdminStaffPage }        from './pages/admin/AdminStaffPage.jsx';
+import { AdminVotePage }          from './pages/admin/AdminVotePage.jsx';
 import { AdminShowtimePage }      from './pages/admin/AdminShowtimePage.jsx';
 import { TESTING_ENABLED }       from './lib/features.js';
 import { CoordinatorVerificationPage } from './pages/coordinator/CoordinatorVerificationPage.jsx';
@@ -47,6 +49,7 @@ export const App = () => (
       <Route path="/awards"             element={<AwardsPage />} />
       <Route path="/problem-statements" element={<ProblemStatementsPage />} />
       <Route path="/join/:ref"          element={<JoinTeamPage />} />
+      <Route path="/vote"               element={<VotePage />} />
 
       <Route path="/dashboard" element={<RequireAuth role="STUDENT"><DashboardPage /></RequireAuth>} />
       <Route path="/teams"     element={<RequireAuth role="STUDENT"><TeamFormationPage /></RequireAuth>} />
@@ -66,6 +69,7 @@ export const App = () => (
       <Route path="/admin/taxonomy"      element={<AdminTaxonomyPage />} />
       <Route path="/admin/broadcast"     element={<AdminBroadcastPage />} />
       <Route path="/admin/audit"         element={<AdminAuditPage />} />
+      <Route path="/admin/vote"          element={<AdminVotePage />} />
       {TESTING_ENABLED && <Route path="/admin/testing" element={<AdminTestingPage />} />}
     </Route>
 

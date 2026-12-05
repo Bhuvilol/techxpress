@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import {
   Users, ShieldCheck, Settings, Lock, Megaphone,
-  History, Layers, ListChecks, LogOut, Menu, FlaskConical, ScanLine, IdCard, KeyRound, Train, Play
+  History, Layers, ListChecks, LogOut, Menu, FlaskConical, ScanLine, IdCard, KeyRound, Train, Play, Vote
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { cn } from '../../utils/cn.js';
@@ -20,6 +20,7 @@ const ALL_NAV = [
   { to: '/admin/showtime',                  label: 'Showtime',     icon: Play      },
   { to: '/admin/taxonomy',                  label: 'Taxonomy',     icon: ListChecks },
   { to: '/admin/broadcast',                 label: 'Broadcast', icon: Megaphone },
+  { to: '/admin/vote',                     label: 'Vote',         icon: Vote      },
   { to: '/admin/audit',                     label: 'Audit Log',    icon: History   },
   { to: '/admin/testing',                   label: 'Testing',  icon: FlaskConical, testingOnly: true },
 ];

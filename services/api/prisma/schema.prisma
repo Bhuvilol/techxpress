@@ -266,6 +266,8 @@ model Team {
   status           TeamStatus        @default(FORMING)
   finalizedAt      DateTime?
   adminOverride    Boolean           @default(false)
+  // On the public audience vote (max 20 teams, set by admin).
+  voteEligible     Boolean           @default(false)
 
   memberCount        Int @default(1)
   femaleCount        Int @default(0)
@@ -279,12 +281,25 @@ model Team {
   juryAssignments JuryAssignment[]
   leaderboard     LeaderboardEntry?
   messages        TeamMessage[]
+  votes           Vote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status])
   @@index([domainId])
+}
+
+// One audience vote per browser. voterHash is SHA-256 of the random voter ID
+// kept in the browser; the ID itself is never stored.
+model Vote {
+  id        String   @id @default(cuid())
+  voterHash String   @unique
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([teamId])
 }
 
 model TeamMember {
@@ -439,6 +454,8 @@ model HackathonRules {
   // overrides (force-add, force-remove, force-finalize, disband) still
   // work — by design, only an admin can move things.
   teamLockdown       Boolean  @default(false)
+  // Audience vote open for the eligible teams (see services/vote.service.js).
+  votingOpen         Boolean  @default(false)
   updatedAt          DateTime @updatedAt
   updatedById        String?
 }
