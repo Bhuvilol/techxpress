@@ -57,5 +57,10 @@ export const ledStatusKey = ({ now, open, opensOn, closesOn, closesAt, startsAt 
   return 'open';
 };
 
+// Is registration closed? A known status wins. When the status could not be
+// fetched (open === null, e.g. the API is offline), the dates decide: any
+// line but 'open' counts as closed.
+export const isRegistrationClosed = (args) => args.open === false || (args.open == null && ledStatusKey(args) !== 'open');
+
 // Which closed-shutter line the booking counter shows.
 export const shutterKey = ({ now, opensOn }) => (toMs(now) < startOfIstDay(opensOn) ? 'closedBefore' : 'closedAfter');

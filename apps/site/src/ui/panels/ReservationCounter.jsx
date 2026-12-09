@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { fetchRegistrationOpen, markRegistrationClosed } from '../../lib/station.js';
-import { shutterKey } from '../../lib/countdown.js';
+import { isRegistrationClosed, shutterKey } from '../../lib/countdown.js';
 import { BOOK, EVENT, LABELS, PNR, UI } from '../../content/station.js';
 import { goToPortal, PORTAL_URL } from '../portal.js';
 import { useNow } from '../hooks.js';
@@ -323,15 +323,24 @@ export default function ReservationCounter({ titleId, onOpen, onDirtyChange }) {
 
   const fetchMetadata = useCallback(async () => {
     const [instRes, domRes, open] = await Promise.all([
-      api.get('/api/taxonomy/institutions'),
-      api.get('/api/taxonomy/domains'),
-      fetchRegistrationOpen(), // null (unknown) counts as open, as before
+      api.get('/api/taxonomy/institutions').catch(() => null),
+      api.get('/api/taxonomy/domains').catch(() => null),
+      fetchRegistrationOpen(), // null (unknown, API offline) falls back to the dates
     ]);
-    if (!instRes || !domRes) throw new Error('Unable to connect to the TechXpress registration API.');
+    const registrationClosed = isRegistrationClosed({
+      now: Date.now(),
+      open,
+      opensOn: EVENT.registrationOpensOn,
+      closesOn: EVENT.registrationClosesOn,
+      closesAt: EVENT.registrationClosesAt,
+      startsAt: EVENT.startsAt,
+    });
+    // A closed counter shows the shutter, which needs no form data, so a failed lookup is not an error then.
+    if (!registrationClosed && (!instRes || !domRes)) throw new Error('Unable to connect to the TechXpress registration API.');
     return {
       institutions: instRes?.institutions ?? [],
       domains: domRes?.domains ?? [],
-      registrationClosed: open === false,
+      registrationClosed,
     };
   }, []);
 

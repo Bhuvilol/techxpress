@@ -1,35 +1,16 @@
 // TechXpress Worker.
 //
-// Registration is closed: every page request gets the closed notice below,
-// and the site and portal are not served. The static build in ./dist is kept
-// so the app can be switched back on by setting CLOSED to false.
+// Static files in ./dist are served by Cloudflare before this code runs
+// (assets.not_found_handling = "none"), so this only sees requests that
+// matched no file. It sends page navigations to the right single-page app:
 //
-// Non-page requests (a .js, .png, ...) and non-GET methods get a plain 404.
+//   /vortex, /vortex/*  ->  /vortex/   (VORTEX portal, its own index.html)
+//   everything else     ->  /          (train experience)
+//
+// Requests for missing files (a .js, .png, ...) get a real 404 rather than
+// an HTML page, so broken asset links fail loudly instead of silently.
 
-const CLOSED = true;
-
-const CLOSED_PAGE = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Registration closed · TechXpress</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-           font-family: system-ui, -apple-system, sans-serif; background: #0b0d12; color: #f2f4f8; }
-    main { max-width: 36rem; padding: 2rem; text-align: center; }
-    h1 { font-size: 2rem; margin: 0 0 1rem; }
-    p { line-height: 1.6; color: #b8bfcc; margin: 0.5rem 0; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Registration is closed</h1>
-    <p>Thank you for your interest in TechXpress VORTEX. Registration for this event has now closed.</p>
-    <p>Please follow the official channels for updates.</p>
-  </main>
-</body>
-</html>`;
+const PORTAL_PREFIX = '/vortex';
 
 const isPageRequest = (request, pathname) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') return false;
@@ -39,25 +20,10 @@ const isPageRequest = (request, pathname) => {
   return accept === '' || accept.includes('text/html') || accept.includes('*/*');
 };
 
-const PORTAL_PREFIX = '/vortex';
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
-
-    if (CLOSED) {
-      if (!isPageRequest(request, pathname)) {
-        return new Response('Not found', { status: 404 });
-      }
-      return new Response(request.method === 'HEAD' ? null : CLOSED_PAGE, {
-        status: 200,
-        headers: {
-          'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'no-store',
-        },
-      });
-    }
 
     if (!isPageRequest(request, pathname)) {
       return new Response('Not found', { status: 404 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countdownParts, countdownSpoken, ledStatusKey, shutterKey, startOfIstDay, timeLeft } from './countdown.js';
+import { countdownParts, countdownSpoken, isRegistrationClosed, ledStatusKey, shutterKey, startOfIstDay, timeLeft } from './countdown.js';
 
 const EVENT = {
   startsAt: '2026-12-04T09:30:00+05:30',
@@ -7,6 +7,24 @@ const EVENT = {
   closesOn: '2026-12-01',
 };
 const at = (iso) => new Date(iso);
+
+describe('isRegistrationClosed', () => {
+  const dates = {
+    opensOn: '2026-11-27',
+    closesOn: '2026-11-29',
+    closesAt: '2026-11-29T23:59:59+05:30',
+    startsAt: '2026-12-04T09:30:00+05:30',
+  };
+  it('follows a known status from the API', () => {
+    expect(isRegistrationClosed({ now: at('2026-11-28T10:00:00+05:30'), open: false, ...dates })).toBe(true);
+    expect(isRegistrationClosed({ now: at('2026-11-28T10:00:00+05:30'), open: true, ...dates })).toBe(false);
+  });
+  it('uses the dates when the API cannot be reached', () => {
+    expect(isRegistrationClosed({ now: at('2026-11-28T10:00:00+05:30'), open: null, ...dates })).toBe(false);
+    expect(isRegistrationClosed({ now: at('2026-12-10T10:00:00+05:30'), open: null, ...dates })).toBe(true);
+    expect(isRegistrationClosed({ now: at('2026-11-20T10:00:00+05:30'), open: null, ...dates })).toBe(true);
+  });
+});
 
 describe('timeLeft', () => {
   it('splits the gap into days, hours and minutes', () => {
